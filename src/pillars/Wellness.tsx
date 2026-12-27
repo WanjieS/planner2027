@@ -8,11 +8,12 @@ import { cue } from '../platform/feedback';
 import { health } from '../platform/health';
 import { Bars } from '../ui/Bars';
 import { celebrate } from '../ui/Celebrate';
+import { Planned } from '../ui/Entries';
 import { Button, Card, Check, Empty, Heading, Hero, Meter, Press, Row, Steps, T, TextButton } from '../ui/kit';
 import type { PageProps } from '../ui/nav';
 import { C } from '../ui/theme';
 
-export const Wellness = (p: PageProps) => (p.period.tf === 'daily' ? <Day {...p} /> : <Span {...p} />);
+export const Wellness = (p: PageProps) => <View>{p.period.tf === 'daily' ? <Day {...p} /> : <Span {...p} />}<Planned pillar="wellness" {...p} /></View>;
 
 const thousands = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -36,9 +37,9 @@ function Day({ period, now }: PageProps) {
   return (
     <View>
       <Hero label="Water" value={`${thousands(w.waterMl)} ml`} note={w.waterMl >= s.waterTarget ? 'Goal reached' : `${thousands(s.waterTarget - w.waterMl)} ml to go`}>
-        <Steps label="Water" value={(w.waterMl / s.waterTarget) * 8} max={8} h={12} />
+        <Steps label="Water" value={(w.waterMl / s.waterTarget) * 8} max={8} />
         <Row>
-          <Button tone="dark" icon="plus" title="250 ml" onPress={() => drink(250)} style={{ flex: 1 }} />
+          <Button icon="plus" title="250 ml" onPress={() => drink(250)} style={{ flex: 1 }} />
           <Button tone="light" icon="plus" title="500 ml" onPress={() => drink(500)} style={{ flex: 1 }} />
           <Button tone="light" icon="undo-2" title="" label="Take back 250 ml" onPress={() => set((d) => ({ waterMl: Math.max(0, d.waterMl - 250) }))} disabled={w.waterMl === 0} />
         </Row>
@@ -54,7 +55,7 @@ function Day({ period, now }: PageProps) {
               set((d) => ({ meals: [...d.meals, at] }));
               if (w.meals.length === 1) celebrate('Two square meals today');
               else cue('done');
-            }} style={{ flex: 1, minHeight: 100, padding: 12, borderRadius: 14, justifyContent: 'space-between', backgroundColor: on ? C.pastel : C.mist }}>
+            }} style={{ flex: 1, minHeight: 100, padding: 12, borderRadius: 14, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: on ? C.champagne : C.line }}>
               <Check on={on} />
               <View><T kind="strong" style={{ fontSize: 15 }}>{i < 2 ? `Meal ${i + 1}` : 'Extra'}</T><T kind="small">{on ? clock(w.meals[i]!) : 'Not yet'}</T></View>
             </Press>
@@ -118,9 +119,9 @@ function StepCount({ day }: { day: WellnessDay }) {
         <T kind="display">{day.steps === undefined ? '–' : thousands(day.steps)}</T>
         <T kind="small">of {thousands(s.stepTarget)} steps{day.calories ? `, ${thousands(day.calories)} active kcal` : ''}</T>
       </View>
-      <Meter label="Steps" value={day.steps ?? 0} max={s.stepTarget} track={C.white} />
+      <Meter label="Steps" value={day.steps ?? 0} max={s.stepTarget} />
       {!s.healthSync && <Button small tone="light" title={`Connect ${health.source}`} onPress={() => void connect()} />}
-      {problem && <T kind="small" color={C.burgundy}>{problem}</T>}
+      {problem && <T kind="small" color={C.soft}>{problem}</T>}
     </Card>
   );
 }
@@ -155,10 +156,10 @@ function Span({ period, now }: PageProps) {
       </View>
       <Heading>Water</Heading>
       <T kind="strong" style={{ marginBottom: 4 }}>{thousands(per((d) => d.waterMl))} ml a day</T>
-      <Bars series={[{ name: 'Water', color: C.rouge }]} rows={chart((d) => d.waterMl)} format={(x) => `${thousands(x)} ml`} target={{ value: s.waterTarget, label: `${by}Dashed line is ${thousands(s.waterTarget)} ml` }} />
+      <Bars series={[{ name: 'Water', color: C.camel }]} rows={chart((d) => d.waterMl)} format={(x) => `${thousands(x)} ml`} target={{ value: s.waterTarget, label: `${by}Dashed line is ${thousands(s.waterTarget)} ml` }} />
       <Heading>Steps</Heading>
       <T kind="strong" style={{ marginBottom: 4 }}>{thousands(per((d) => d.steps ?? 0))} a day</T>
-      <Bars series={[{ name: 'Steps', color: C.burgundy }]} rows={chart((d) => d.steps ?? 0)} format={(x) => `${thousands(x)} steps`} target={{ value: s.stepTarget, label: `${by}Dashed line is ${thousands(s.stepTarget)}` }} />
+      <Bars series={[{ name: 'Steps', color: C.oxblood }]} rows={chart((d) => d.steps ?? 0)} format={(x) => `${thousands(x)} steps`} target={{ value: s.stepTarget, label: `${by}Dashed line is ${thousands(s.stepTarget)}` }} />
     </View>
   );
 }

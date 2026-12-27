@@ -3,10 +3,12 @@ import { newId } from '../lib/id';
 import { parseMpesa, splitMessages, tagFor } from '../lib/mpesa';
 import { planReminders } from '../lib/reminders';
 import { rollForward } from '../lib/tasks';
+import { overdueItems } from '../lib/agenda';
 import { addDays, dayKey, fromDayKey } from '../lib/time';
 import { health } from '../platform/health';
 import { notifyNow, syncReminders } from '../platform/notify';
 import { hasSms, readSms } from '../platform/sms';
+import { syncConnections } from './connections';
 import { all, saveAll, saveSettings, settings, useData } from './store';
 import type { Tx, WellnessDay } from './types';
 
@@ -81,11 +83,18 @@ export async function rollover() {
   if (!settings().autoRollover) return;
   const tasks = all('task');
   await saveAll('task', (['daily', 'biweekly', 'monthly'] as const).flatMap((h) => rollForward(tasks, h, new Date())));
+  await bringForward();
+}
+
+/** Moves unfinished quick to-dos from earlier days to today. */
+export async function bringForward() {
+  const now = new Date();
+  await saveAll('item', overdueItems(all('item'), now).map((i) => ({ ...i, date: dayKey(now), start: undefined, end: undefined, updatedAt: +now })));
 }
 
 /** Everything that catches up when the planner opens or comes back to the front. */
 export async function catchUp() {
-  const jobs = [rollover, syncSms, syncHealth, refreshReminders];
+  const jobs = [rollover, syncSms, syncHealth, refreshReminders, syncConnections];
   // Independent of each other: a refused health permission must not stop the ledger.
   await Promise.allSettled(jobs.map((j) => j()));
 }

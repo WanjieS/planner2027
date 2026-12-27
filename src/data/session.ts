@@ -6,6 +6,7 @@ import { setAiKey } from '../platform/ai';
 import { secrets } from '../platform/secrets';
 import { syncReminders } from '../platform/notify';
 import { destroyDb, openDb } from './db';
+import { forgetConnections } from './connections';
 import { closeStore, openStore } from './store';
 
 export const vault = new Vault(secrets, getRandomBytes);
@@ -72,6 +73,7 @@ export async function eraseEverything() {
   await vault.destroy();
   await destroyDb();
   await setAiKey('');
+  await forgetConnections();
   await syncReminders([]);
   sweepTemp();
   useSession.setState({ status: 'new' });

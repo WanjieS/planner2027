@@ -7,12 +7,14 @@ import { currentDue, DAILY_MAX, leftBehind, rollForward, roomFor } from '../lib/
 import { dayKey, daysIn, fromDayKey, monthName, periodOf, shiftPeriod, shortMonth, weekdayName } from '../lib/time';
 import { cue } from '../platform/feedback';
 import { celebrate } from '../ui/Celebrate';
-import { Button, Check, Empty, Field, Heading, Hero, Meter, Press, Row, Steps, T, TextButton, Toggle } from '../ui/kit';
+import { Planned } from '../ui/Entries';
+import { OpportunityCard } from './Content';
+import { Button, Check, Empty, Field, Heading, Hero, Meter, Press, Row, Steps, Struck, T, TextButton, Tick, Toggle } from '../ui/kit';
 import { type PageProps, zoomTo } from '../ui/nav';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { SwipeRow } from '../ui/SwipeRow';
-import { C } from '../ui/theme';
+import { C, F } from '../ui/theme';
 
 const WORDS: Record<Horizon, { title: string; ask: string; empty: string; from: string }> = {
   daily: { title: 'Top five for the day', ask: 'Add one of your five', empty: 'Pick up to five tasks that matter most.', from: 'earlier days' },
@@ -21,9 +23,13 @@ const WORDS: Record<Horizon, { title: string; ask: string; empty: string; from: 
 };
 
 export function Career({ period, now }: PageProps) {
-  if (period.tf === 'weekly') return <Week period={period} now={now} />;
-  if (period.tf === 'yearly') return <Year period={period} now={now} />;
-  return <Board horizon={period.tf} due={period.key} now={now} />;
+  return (
+    <View>
+      {period.tf === 'weekly' ? <Week period={period} now={now} /> : period.tf === 'yearly' ? <Year period={period} now={now} /> : <Board horizon={period.tf} due={period.key} now={now} />}
+      <Planned pillar="career" period={period} now={now} />
+      <OpportunityCard />
+    </View>
+  );
 }
 
 async function toggle(t: Task, siblings: Task[]) {
@@ -66,7 +72,7 @@ function Board({ horizon, due, now }: { horizon: Horizon; due: string; now: Date
       <View style={{ marginTop: 12 }}>
         {mine.length === 0 ? <View style={{ marginTop: 8 }}><Empty title="No tasks yet" body={w.empty} /></View> : mine.map((t, i) => (
           <View key={t.id} style={i ? { borderTopWidth: 1, borderColor: C.line } : null}>
-            <SwipeRow label={t.title} right={{ label: t.doneAt ? 'Not done' : 'Done', color: C.candy, run: () => void toggle(t, mine) }} left={t.doneAt ? undefined : { label: horizon === 'daily' ? 'Tomorrow' : 'Next one', color: C.pastel, run: () => later(t) }}>
+            <SwipeRow label={t.title} right={{ label: t.doneAt ? 'Not done' : 'Done', color: C.camel, run: () => void toggle(t, mine) }} left={t.doneAt ? undefined : { label: horizon === 'daily' ? 'Tomorrow' : 'Next one', color: C.parchment, run: () => later(t) }}>
               <TaskRow task={t} onToggle={() => void toggle(t, mine)} onOpen={() => setOpen(t.id)} />
             </SwipeRow>
           </View>
@@ -85,8 +91,8 @@ function Board({ horizon, due, now }: { horizon: Horizon; due: string; now: Date
           <Heading action={room > 0 ? 'Bring all' : undefined} onAction={() => void saveAll('task', rollForward(tasks, horizon, now))}>{`Left from ${w.from}`}</Heading>
           {room <= 0 && <T kind="small" style={{ marginBottom: 6 }}>Finish or move one of today's five to make room.</T>}
           {late.map((t) => (
-            <SwipeRow key={t.id} label={t.title} right={room > 0 ? { label: 'Bring over', color: C.pastel, run: () => bring(t) } : undefined} left={{ label: 'Let go', color: C.line, run: () => void remove('task', t.id) }}>
-              <Row style={{ backgroundColor: C.blush, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 8, minHeight: 52 }}>
+            <SwipeRow key={t.id} label={t.title} right={room > 0 ? { label: 'Bring over', color: C.parchment, run: () => bring(t) } : undefined} left={{ label: 'Let go', color: C.line, run: () => void remove('task', t.id) }}>
+              <Row style={{ backgroundColor: C.parchment, borderWidth: 1, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 8, minHeight: 52 }}>
                 <View style={{ flex: 1 }}><T kind="strong">{t.title}</T><T kind="small">from {fromDayKey(t.due).getDate()} {shortMonth(fromDayKey(t.due).getMonth())}</T></View>
                 {room > 0 && <TextButton title="Bring over" onPress={() => bring(t)} />}
               </Row>
@@ -104,10 +110,10 @@ function TaskRow({ task: t, onToggle, onOpen }: { task: Task; onToggle: () => vo
   const steps = t.steps.length;
   const done = t.steps.filter((x) => x.done).length;
   return (
-    <Row gap={8} style={{ paddingVertical: 8, minHeight: 60, backgroundColor: C.white }}>
-      <Press quiet onPress={onToggle} label={`${t.title}, ${t.doneAt ? 'done' : 'not done'}`} accessibilityRole="checkbox" accessibilityState={{ checked: !!t.doneAt }} style={{ width: 44, height: 44, marginLeft: -9, alignItems: 'center', justifyContent: 'center' }}><Check on={!!t.doneAt} /></Press>
+    <Row gap={4} style={{ paddingVertical: 6, minHeight: 58, backgroundColor: C.canvas }}>
+      <Tick on={!!t.doneAt} onPress={onToggle} label={`${t.title}, ${t.doneAt ? 'done' : 'not done'}`} />
       <Press onPress={onOpen} label={`Edit ${t.title}`} give={0.99} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
-        <T kind="strong" style={t.doneAt ? { textDecorationLine: 'line-through', color: C.soft } : null}>{t.title}</T>
+        <Struck done={!!t.doneAt}>{t.title}</Struck>
         {(steps > 0 || t.rolled > 0) && <T kind="small">{[steps > 0 && `${done} of ${steps} steps`, t.rolled > 0 && `moved ${t.rolled} ${t.rolled === 1 ? 'time' : 'times'}`].filter(Boolean).join(' · ')}</T>}
       </Press>
     </Row>
@@ -146,7 +152,7 @@ function Week({ period, now }: PageProps) {
   return (
     <View>
       <Hero label="Tasks this week" value={`${done} of ${tasks.length}`} note={tasks.length ? 'done' : 'Nothing planned yet'}>
-        {tasks.length > 0 && <Meter label="Finished" value={done} max={tasks.length} color={C.burgundy} track={C.white} />}
+        {tasks.length > 0 && <Meter label="Finished" value={done} max={tasks.length} color={C.soft} />}
       </Hero>
       <View style={{ marginTop: 12 }}>
         {daysIn(period).map((d, i) => {
@@ -156,9 +162,9 @@ function Week({ period, now }: PageProps) {
           const today = k === dayKey(now);
           return (
             <Press key={k} onPress={() => zoomTo('daily', d)} give={0.99} label={`${weekdayName(d)}, ${ticked} of ${day.length} done. Open day`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
-              <View style={{ width: 48, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: today ? C.rouge : C.blush }}>
+              <View style={{ width: 48, height: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: today ? C.champagne : C.line, backgroundColor: C.card }}>
                 <T kind="small" color={C.ink} style={{ fontSize: 12, lineHeight: 15 }}>{weekdayName(d).slice(0, 3)}</T>
-                <T kind="strong" style={{ fontSize: 18 }}>{d.getDate()}</T>
+                <T kind="strong" style={{ fontFamily: F.serif, fontSize: 21, lineHeight: 25 }}>{d.getDate()}</T>
               </View>
               <View style={{ flex: 1 }}>
                 <T kind="strong">{day.length ? `${ticked} of ${day.length} done` : 'Nothing planned'}</T>
@@ -180,7 +186,7 @@ function Year({ period, now }: PageProps) {
   return (
     <View>
       <Hero label="Milestones this year" value={`${finished} of ${tasks.length}`} note={tasks.length ? 'done' : 'Nothing planned yet'}>
-        {tasks.length > 0 && <Meter label="Finished" value={finished} max={tasks.length} color={C.burgundy} track={C.white} />}
+        {tasks.length > 0 && <Meter label="Finished" value={finished} max={tasks.length} color={C.soft} />}
       </Hero>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginTop: 20 }}>
         {Array.from({ length: 12 }, (_, m) => {
@@ -189,7 +195,7 @@ function Year({ period, now }: PageProps) {
           const done = mine.filter((t) => t.doneAt).length;
           const current = y === now.getFullYear() && m === now.getMonth();
           return (
-            <Press key={m} label={`${monthName(m)}, ${done} of ${mine.length} done. Open month`} onPress={() => zoomTo('monthly', p.start)} style={{ width: '31.5%', minHeight: 88, borderRadius: 14, padding: 12, justifyContent: 'space-between', backgroundColor: current ? C.rouge : mine.length ? C.pastel : C.mist }}>
+            <Press key={m} label={`${monthName(m)}, ${done} of ${mine.length} done. Open month`} onPress={() => zoomTo('monthly', p.start)} style={{ width: '31.5%', minHeight: 88, borderRadius: 14, padding: 12, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: current ? C.champagne : C.line }}>
               <T kind="small" color={C.ink}>{shortMonth(m)}</T>
               <T kind="title">{mine.length ? `${done}/${mine.length}` : '–'}</T>
             </Press>
@@ -206,5 +212,5 @@ export function useCareerGlance({ period }: PageProps) {
     return +at >= +period.start && +at < +period.end;
   });
   const done = tasks.filter((t) => t.doneAt).length;
-  return { big: tasks.length ? `${done}/${tasks.length}` : '0', small: tasks.length ? 'tasks done' : 'nothing planned' };
+  return { big: tasks.length ? `${done}/${tasks.length}` : '', small: tasks.length ? 'tasks done' : 'nothing planned' };
 }

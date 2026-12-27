@@ -19,16 +19,16 @@ export function ChoosePin() {
   const insets = useSafeAreaInsets();
   const [pin, setPin] = useState<string | null>(null);
   return (
-    <ScrollView style={{ backgroundColor: C.pastel }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }}>
+    <ScrollView style={{ backgroundColor: C.canvas }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }}>
       {pin === null ? (
-        <PinPad key="pin" title="Choose a six-digit PIN" note="It locks your planner. Nobody can recover it for you." onFull={async (p) => {
+        <PinPad key="pin" title="Choose a Passcode" note="Six digits that lock your planner. Nobody can recover them for you." onFull={async (p) => {
           if (weakPin(p)) return 'That one is easy to guess. Try another.';
           setPin(p);
           return null;
         }} />
       ) : (
         <>
-          <PinPad key="again" title="Repeat your PIN" note="Type the same six digits." onFull={async (p) => {
+          <PinPad key="again" title="Enter it Again" note="Type the same six digits." onFull={async (p) => {
             if (p !== pin) return 'Those did not match. Try again.';
             try {
               await createPlanner(p);
@@ -37,7 +37,7 @@ export function ChoosePin() {
               return e instanceof Error && /SQLCipher/.test(e.message) ? e.message : 'The planner could not be created. Is your phone storage full?';
             }
           }} />
-          <TextButton color={C.burgundy} title="Choose a different PIN" onPress={() => setPin(null)} />
+          <TextButton color={C.soft} title="Choose a different one" onPress={() => setPin(null)} />
         </>
       )}
     </ScrollView>

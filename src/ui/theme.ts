@@ -1,33 +1,41 @@
-/** Pink on white. One field of pink at the top of each page, ink for reading, nothing else competing. */
+import { Easing } from 'react-native-reanimated';
+
+/** Ivory paper, espresso ink, and one metal. Prints live on folders, ribbons and badges, and nowhere else. */
 export const C = {
-  rouge: '#FB6F92',
-  candy: '#FF8FAB',
-  cherry: '#FFB3C6',
-  pastel: '#FFC2D1',
-  blush: '#FFE5EC',
-  /** Quiet fill for fields and rows. */
-  mist: '#FFF4F7',
-  white: '#FFFFFF',
-  ink: '#291A1D',
-  burgundy: '#4D1623',
-  /** Secondary text, readable on white and on every pink above. */
-  soft: '#70474F',
-  /** Links and warnings on white. */
-  link: '#B8295A',
-  line: '#F5DCE3',
+  canvas: '#F7F3EE',
+  backdrop: '#FAF7F2',
+  card: '#FFFFFF',
+  parchment: '#FDFBF8',
+  line: '#E7DFD5',
+  /** Lines between calendar cells. */
+  cell: '#EFE9E0',
+  /** The unfilled part of a ring or bar. */
+  bone: '#ECE6DD',
+  ink: '#1E1916',
+  /** Micro-labels. Too light for sentences, which use `soft`. */
+  stone: '#8C8076',
+  soft: '#6E6359',
+  champagne: '#C5A77F',
+  oxblood: '#5E1D26',
+  camel: '#C2956B',
+  obsidian: '#141210',
+  ivory: '#FAF7F2',
 } as const;
 
 export const F = {
-  body: 'InstrumentSans_400Regular',
-  medium: 'InstrumentSans_500Medium',
-  semi: 'InstrumentSans_600SemiBold',
-  bold: 'InstrumentSans_700Bold',
+  serif: 'CormorantGaramond_500Medium',
+  serifLight: 'CormorantGaramond_400Regular',
+  serifItalic: 'CormorantGaramond_500Medium_Italic',
+  body: 'DMSans_400Regular',
+  medium: 'DMSans_500Medium',
+  semi: 'DMSans_600SemiBold',
 } as const;
 
 /** Page gutter. Full-width blocks undo it with a negative margin. */
-export const GUTTER = 20;
+export const GUTTER = 22;
+export const RADIUS = 16;
 
-export const SPRING = {
-  press: { damping: 22, stiffness: 480, mass: 0.6 },
-  settle: { damping: 26, stiffness: 240, mass: 0.8 },
-} as const;
+/** One unhurried curve for everything that moves. */
+export const EASE = Easing.bezier(0.22, 1, 0.36, 1);
+export const SLOW = { duration: 620, easing: EASE } as const;
+export const QUICK = { duration: 320, easing: EASE } as const;

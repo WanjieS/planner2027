@@ -1,31 +1,56 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
+import type { Pillar } from '../data/types';
 import { type Period, periodOf, shiftPeriod, type Timeframe, TIMEFRAMES } from '../lib/time';
-import type { IconName } from './Icon';
 
-/** The bottom bar. Home sums up the six pillars after it. */
-export const PILLARS = [
-  { id: 'home', name: 'Home', short: 'Home', icon: 'house' },
-  { id: 'money', name: 'Financial Liberation', short: 'Money', icon: 'wallet' },
-  { id: 'ceo', name: 'CEO Era', short: 'CEO', icon: 'rocket' },
-  { id: 'career', name: 'Career', short: 'Career', icon: 'briefcase' },
-  { id: 'academics', name: 'Teach Yourself', short: 'Learn', icon: 'book-open' },
-  { id: 'social', name: 'Networking & Social', short: 'People', icon: 'users' },
-  { id: 'wellness', name: 'Personal Wellness', short: 'Health', icon: 'heart-pulse' },
-] as const satisfies readonly { id: string; name: string; short: string; icon: IconName }[];
-export type PillarId = (typeof PILLARS)[number]['id'];
+/** The eight folders on the Home Hub. */
+export const FOLDERS = [
+  { id: 'today', name: 'Today', short: 'Today', color: '#C99A62' },
+  { id: 'money', name: 'Financial Liberation', short: 'Financial', color: '#A89E94' },
+  { id: 'ceo', name: 'CEO Era', short: 'CEO Era', color: '#5E1D26' },
+  { id: 'career', name: 'Career', short: 'Career', color: '#1E1916' },
+  { id: 'academics', name: 'Academics', short: 'Academics', color: '#8E4C20' },
+  { id: 'social', name: 'Networking & Social', short: 'Networking', color: '#D3B586' },
+  { id: 'wellness', name: 'Personal Wellness', short: 'Wellness', color: '#6E6359' },
+  { id: 'content', name: 'Content & Opportunities', short: 'Content', color: '#C2956B' },
+] as const satisfies readonly { id: 'today' | Pillar; name: string; short: string; color: string }[];
+export type FolderId = (typeof FOLDERS)[number]['id'];
+export const folder = (id: FolderId) => FOLDERS.find((f) => f.id === id)!;
+export const PILLARS = FOLDERS.filter((f): f is Extract<(typeof FOLDERS)[number], { id: Pillar }> => f.id !== 'today');
 
+export type Route = 'home' | 'calendar' | 'settings' | FolderId;
 export type Move = 'forward' | 'back' | 'fade' | 'none';
-type Nav = { pillar: PillarId; period: Period; move: Move; turn: number };
+export type Spot = { x: number; y: number; w: number; h: number };
+type Nav = {
+  route: Route;
+  period: Period;
+  move: Move;
+  /** The folder a workspace unfolded from, so it can fold back into the same place. */
+  spot: Spot | null;
+  flight: { id: FolderId; spot: Spot; way: 'open' | 'close'; n: number } | null;
+};
 
-export const useNav = create<Nav>(() => ({ pillar: 'home', period: periodOf('daily', new Date()), move: 'none', turn: 0 }));
+const fresh = (): Nav => ({ route: 'home', period: periodOf('daily', new Date()), move: 'none', spot: null, flight: null });
+export const useNav = create<Nav>(fresh);
+let flights = 0;
 
-const go = (next: Partial<Nav>, move: Move) => useNav.setState((s) => ({ ...next, move, turn: s.turn + 1 }));
+export const isFolder = (r: Route): r is FolderId => r !== 'home' && r !== 'calendar' && r !== 'settings';
 
-export function toPillar(pillar: PillarId) {
-  if (pillar !== useNav.getState().pillar) go({ pillar }, 'fade');
+export function go(route: Route, spot: Spot | null = null) {
+  const s = useNav.getState();
+  if (route === s.route) return;
+  const closing = route === 'home' && isFolder(s.route) && s.spot;
+  useNav.setState({
+    route,
+    move: 'fade',
+    spot,
+    // Today always opens on the present day. The pillars keep the span you were last looking at.
+    period: route === 'today' ? periodOf('daily', new Date()) : s.period,
+    flight: isFolder(route) && spot ? { id: route, spot, way: 'open', n: ++flights } : closing ? { id: s.route as FolderId, spot: closing, way: 'close', n: ++flights } : null,
+  });
 }
+export const landed = () => useNav.setState({ flight: null });
 
 export function toTimeframe(tf: Timeframe) {
   const { period } = useNav.getState();
@@ -33,18 +58,20 @@ export function toTimeframe(tf: Timeframe) {
   const now = new Date();
   // Zooming keeps your place; zooming in from a period that holds today lands on today.
   const anchor = +now >= +period.start && +now < +period.end ? now : period.start;
-  go({ period: periodOf(tf, anchor) }, TIMEFRAMES.indexOf(tf) > TIMEFRAMES.indexOf(period.tf) ? 'forward' : 'back');
+  useNav.setState({ period: periodOf(tf, anchor), move: TIMEFRAMES.indexOf(tf) > TIMEFRAMES.indexOf(period.tf) ? 'forward' : 'back' });
 }
 
-export const stepPeriod = (by: 1 | -1) => go({ period: shiftPeriod(useNav.getState().period, by) }, by > 0 ? 'forward' : 'back');
-/** Zooms in on one day of a week, or one month of a year. */
-export const zoomTo = (tf: Timeframe, d: Date) => go({ period: periodOf(tf, d) }, 'back');
-export function toToday() {
+export const stepPeriod = (by: 1 | -1) => useNav.setState((s) => ({ period: shiftPeriod(s.period, by), move: by > 0 ? 'forward' : 'back' }));
+/** Goes to the period that holds one date, by default at the zoom already open. */
+export function jumpTo(d: Date, tf: Timeframe = useNav.getState().period.tf) {
   const { period } = useNav.getState();
-  const next = periodOf(period.tf, new Date());
-  if (next.key !== period.key) go({ period: next }, +next.start > +period.start ? 'forward' : 'back');
+  const next = periodOf(tf, d);
+  if (next.key !== period.key || tf !== period.tf) useNav.setState({ period: next, move: +next.start >= +period.start ? 'forward' : 'back' });
 }
-export const resetNav = () => useNav.setState({ pillar: 'home', period: periodOf('daily', new Date()), move: 'none', turn: 0 });
+/** Zooms in on one day of a week, or one month of a year. */
+export const zoomTo = (tf: Timeframe, d: Date) => jumpTo(d, tf);
+export const toToday = () => jumpTo(new Date());
+export const resetNav = () => useNav.setState(fresh());
 
 /** The current time, refreshed each minute and whenever the app comes back. */
 export function useNow(): Date {

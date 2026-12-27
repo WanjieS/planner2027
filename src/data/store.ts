@@ -58,6 +58,13 @@ export function saveAll<K extends CollectionName>(c: K, items: Collections[K][])
 }
 export const save = <K extends CollectionName>(c: K, item: Collections[K]) => saveAll(c, [item]);
 
+/** Swaps a whole collection for a fresh copy, for records that only mirror another service. */
+export async function replaceAll<K extends CollectionName>(c: K, items: Collections[K][], mine: (old: Collections[K]) => boolean = () => true) {
+  const keep = new Set(items.map((i) => i.id));
+  for (const old of all(c)) if (mine(old) && !keep.has(old.id)) await remove(c, old.id);
+  await saveAll(c, items);
+}
+
 export function remove(c: CollectionName, id: string): Promise<void> {
   useData.setState((s) => {
     const { [id]: _gone, ...rest } = s.data[c] as Record<string, unknown>;

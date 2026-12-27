@@ -12,6 +12,7 @@ import { cue } from '../platform/feedback';
 import { photoUri, pickPhoto } from '../platform/files';
 import { Bars } from '../ui/Bars';
 import { celebrate } from '../ui/Celebrate';
+import { Planned } from '../ui/Entries';
 import { Button, Card, Check, Chip, Choice, DeleteButton, Empty, Field, Heading, Hero, Item, Press, Row, Steps, T, TextButton } from '../ui/kit';
 import type { PageProps } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
@@ -30,7 +31,7 @@ const ORDER: Record<Timeframe, Part[]> = {
 const PARTS: Record<Part, (p: PageProps) => ReactNode> = {
   clubs: (p) => <Clubs {...p} />, post: (p) => <PostCard {...p} />, picnics: (p) => <Picnics {...p} />, reading: (p) => <ReadingList {...p} />,
 };
-export const Social = (p: PageProps) => <View><Outreach {...p} />{ORDER[p.period.tf].map((k) => <View key={k}>{PARTS[k](p)}</View>)}</View>;
+export const Social = (p: PageProps) => <View><Outreach {...p} /><Planned pillar="social" {...p} />{ORDER[p.period.tf].map((k) => <View key={k}>{PARTS[k](p)}</View>)}</View>;
 
 const dateOf = (at: number) => `${new Date(at).getDate()} ${shortMonth(new Date(at).getMonth())}`;
 
@@ -47,9 +48,9 @@ function Outreach({ period, now }: PageProps) {
     <>
       <Hero label={daily ? 'LinkedIn requests today' : 'LinkedIn requests sent'} value={daily ? `${people.length} of ${s.connectTarget}` : String(people.length)} note={!daily ? undefined : people.length >= s.connectTarget ? 'All sent for today' : `${s.connectTarget - people.length} to go`}>
         {daily && <Steps label="Connection requests" value={people.length} max={s.connectTarget} />}
-        {daily && <Row><Button tone="dark" icon="pen-line" title="Write a note" onPress={() => setWriting(true)} style={{ flex: 1 }} /><Button tone="light" icon="check" title="Sent one" onPress={quick} style={{ flex: 1 }} /></Row>}
+        {daily && <Row><Button icon="pen-line" title="Write a note" onPress={() => setWriting(true)} style={{ flex: 1 }} /><Button tone="light" icon="check" title="Sent one" onPress={quick} style={{ flex: 1 }} /></Row>}
       </Hero>
-      {!daily && people.length > 0 && <View style={{ marginTop: 16 }}><Bars series={[{ name: 'Sent', color: C.rouge }]} format={(n) => `${n} sent`} rows={bucketsOf(period).map((b) => ({ label: b.label, long: b.long, values: [people.filter((c) => c.at >= +b.start && c.at < +b.end).length] }))} /></View>}
+      {!daily && people.length > 0 && <View style={{ marginTop: 16 }}><Bars series={[{ name: 'Sent', color: C.camel }]} format={(n) => `${n} sent`} rows={bucketsOf(period).map((b) => ({ label: b.label, long: b.long, values: [people.filter((c) => c.at >= +b.start && c.at < +b.end).length] }))} /></View>}
       {people.filter((c) => c.name).slice(0, 6).map((c, i) => (
         <Item key={c.id} first={i === 0} icon="user" title={c.name} note={[c.role, c.industry].filter(Boolean).join(', ') || dateOf(c.at)} right={<TextButton title="Remove" color={C.soft} onPress={() => void remove('connection', c.id)} />} />
       ))}
@@ -94,7 +95,7 @@ function IntroForm({ sent, at, onDone }: { sent: number; at: number; onDone: () 
       {problem && <T kind="strong">{problem}</T>}
       {ai && <T kind="small">Claude sees only the details above.</T>}
       <T kind="small">Press and hold the note to copy it.</T>
-      <Button small tone="soft" title="Open LinkedIn" onPress={() => void Linking.openURL('https://www.linkedin.com/mynetwork/grow/')} />
+      <Button small tone="light" title="Open LinkedIn" onPress={() => void Linking.openURL('https://www.linkedin.com/mynetwork/grow/')} />
       <Button title="Mark as sent" onPress={() => void save('connection', { id: newId(), name: name.trim(), role: role.trim(), industry, note, at }).then(() => {
         onDone();
         if (sent + 1 === s.connectTarget) celebrate(`All ${s.connectTarget} requests sent`);
@@ -158,13 +159,13 @@ function PostCard({ period, now }: PageProps) {
     <>
       <Heading>Fortnightly post</Heading>
       <Card style={{ gap: 6 }}>
-        <T kind="small" color={C.burgundy}>{!posts.length ? 'Your first post' : days > 0 ? `Next one in ${days} ${days === 1 ? 'day' : 'days'}, on ${dateOf(+due)}` : days === 0 ? 'Due today' : `${-days} ${days === -1 ? 'day' : 'days'} late`}</T>
+        <T kind="small" color={C.soft}>{!posts.length ? 'Your first post' : days > 0 ? `Next one in ${days} ${days === 1 ? 'day' : 'days'}, on ${dateOf(+due)}` : days === 0 ? 'Due today' : `${-days} ${days === -1 ? 'day' : 'days'} late`}</T>
         <T kind="title">{postPrompt(n)}</T>
         <TextButton title="Another prompt" onPress={() => setN((x) => x + 1)} />
       </Card>
       <View style={{ marginTop: 14, gap: 8 }}>
         <Field label="What did you post about?" value={topic} onChangeText={setTopic} maxLength={100} />
-        <Button small tone="soft" icon="check" title="I posted it" onPress={() => void save('post', { id: newId(), topic: topic.trim() || postPrompt(n), at: stampFor(period, now) }).then(() => (setTopic(''), void refreshReminders(), celebrate(`Posted. Next one in ${POST_EVERY_DAYS} days`)))} />
+        <Button small tone="light" icon="check" title="I posted it" onPress={() => void save('post', { id: newId(), topic: topic.trim() || postPrompt(n), at: stampFor(period, now) }).then(() => (setTopic(''), void refreshReminders(), celebrate(`Posted. Next one in ${POST_EVERY_DAYS} days`)))} />
       </View>
       {posts.filter((p) => inPeriod(period, p.at)).slice(0, 6).map((p, i) => <Item key={p.id} first={i === 0} icon="send" title={p.topic} note={dateOf(p.at)} right={<TextButton title="Remove" color={C.soft} onPress={() => void remove('post', p.id).then(refreshReminders)} />} />)}
     </>
@@ -184,7 +185,7 @@ function Picnics({ period, now }: PageProps) {
       <Heading>Picnics</Heading>
       <Card style={{ gap: 12 }}>
         <View><T kind="title">{count} of {s.picnicTarget} this semester</T><T kind="small">{sem.label}</T></View>
-        <Steps label="Picnics this semester" value={count} max={s.picnicTarget} color={C.rouge} />
+        <Steps label="Picnics this semester" value={count} max={s.picnicTarget} color={C.champagne} />
         <Button small tone="light" icon="plus" title="Add a picnic" onPress={() => setAdding(true)} />
       </Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16, marginTop: shown.length ? 16 : 0 }}>
@@ -209,7 +210,7 @@ function Photo({ picnic: p }: { picnic: Picnic }) {
     if (p.photoId) await removeBlob(p.photoId);
     await remove('picnic', p.id);
   };
-  const image = uri ? <Image source={{ uri }} accessibilityLabel={`Photo from ${p.title}`} style={{ width: '100%', aspectRatio: 1, borderRadius: 14 }} /> : <View style={{ width: '100%', aspectRatio: 1, borderRadius: 14, backgroundColor: C.pastel, alignItems: 'center', justifyContent: 'center' }}><Icon name="trees" size={40} color={C.burgundy} /></View>;
+  const image = uri ? <Image source={{ uri }} accessibilityLabel={`Photo from ${p.title}`} style={{ width: '100%', aspectRatio: 1, borderRadius: 14 }} /> : <View style={{ width: '100%', aspectRatio: 1, borderRadius: 14, backgroundColor: C.parchment, alignItems: 'center', justifyContent: 'center' }}><Icon name="trees" size={40} color={C.soft} /></View>;
   return (
     <View style={{ width: '48.5%' }}>
       <Press onPress={() => setOpen(true)} label={`Open ${p.title}`}>
@@ -245,7 +246,7 @@ function PicnicForm({ at, onDone }: { at: number; onDone: () => void }) {
       <Field label="Who or what was it?" value={title} onChangeText={setTitle} maxLength={60} placeholder="Karura with the Rotaract crew" />
       <Field label="Where" value={place} onChangeText={setPlace} maxLength={60} />
       <Field label="What do you want to remember?" multiline value={memory} onChangeText={setMemory} maxLength={1000} />
-      {Platform.OS !== 'web' && <Button small tone="soft" title={kept ? 'Photo added. Swap it' : 'Add a photo'} onPress={() => void pick()} />}
+      {Platform.OS !== 'web' && <Button small tone="light" title={kept ? 'Photo added. Swap it' : 'Add a photo'} onPress={() => void pick()} />}
       {problem && <T kind="strong">{problem}</T>}
       <Button title="Save" disabled={!title.trim()} onPress={() => void save('picnic', { id: newId(), title: title.trim(), place: place.trim(), memory: memory.trim(), photoId, at }).then(onDone)} />
     </>

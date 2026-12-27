@@ -12,6 +12,7 @@ import { cue } from '../platform/feedback';
 import { absorb, reveal, sweepTemp } from '../platform/files';
 import { canRecord, type Recording, useRecorder } from '../platform/recorder';
 import { celebrate } from '../ui/Celebrate';
+import { Planned } from '../ui/Entries';
 import { Button, Card, Choice, DeleteButton, Empty, Field, Heading, Hero, Item, Row, T, Tag } from '../ui/kit';
 import type { PageProps } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
@@ -38,6 +39,7 @@ export function Academics({ period, now }: PageProps) {
         {inPeriod(period, now) && <Recorder onRecorded={(recording) => setDraft({ recording })} onType={() => setDraft({ recording: null })} />}
       </Hero>
 
+      <Planned pillar="academics" period={period} now={now} />
       <Heading>Your summaries</Heading>
       {here.length > 2 && (
         <View style={{ gap: 10, marginBottom: 14 }}>
@@ -61,16 +63,16 @@ function Recorder({ onRecorded, onType }: { onRecorded: (r: Recording) => void; 
   return (
     <>
       {on && (
-        <Card fill={C.white} style={{ gap: 6 }}>
+        <Card fill={C.card} style={{ gap: 6 }}>
           <Waveform values={[...Array(32 - trail.length).fill(0.06), ...trail]} />
           <T kind="title" center>{mmss(mic.seconds)}</T>
           {mic.transcript ? <T kind="small" numberOfLines={2} center>{mic.transcript.slice(-120)}</T> : null}
         </Card>
       )}
-      {mic.problem && <T kind="small" color={C.burgundy}>{mic.problem}</T>}
+      {mic.problem && <T kind="small" color={C.soft}>{mic.problem}</T>}
       <Row>
-        {canRecord && <Button tone="dark" icon={on ? 'square' : 'mic'} title={on ? 'Stop' : mic.status === 'saving' ? 'Saving...' : 'Record'} disabled={mic.status === 'saving'} onPress={() => void (on ? mic.stop() : mic.start())} style={{ flex: 1 }} />}
-        {!on && <Button tone={canRecord ? 'light' : 'dark'} icon="pen-line" title={canRecord ? 'Type' : 'Write a summary'} onPress={onType} style={{ flex: 1 }} />}
+        {canRecord && <Button icon={on ? 'square' : 'mic'} title={on ? 'Stop' : mic.status === 'saving' ? 'Saving...' : 'Record'} disabled={mic.status === 'saving'} onPress={() => void (on ? mic.stop() : mic.start())} style={{ flex: 1 }} />}
+        {!on && <Button tone={canRecord ? 'light' : 'main'} icon="pen-line" title={canRecord ? 'Type' : 'Write a summary'} onPress={onType} style={{ flex: 1 }} />}
       </Row>
     </>
   );
@@ -79,7 +81,7 @@ function Recorder({ onRecorded, onType }: { onRecorded: (r: Recording) => void; 
 function Waveform({ values, progress = 1 }: { values: number[]; progress?: number }) {
   return (
     <Row gap={2} style={{ height: 40 }}>
-      {values.map((v, i) => <View key={i} style={{ flex: 1, height: `${Math.max(8, v * 100)}%`, borderRadius: 3, backgroundColor: i / values.length <= progress ? C.rouge : C.cherry }} />)}
+      {values.map((v, i) => <View key={i} style={{ flex: 1, height: `${Math.max(8, v * 100)}%`, borderRadius: 3, backgroundColor: i / values.length <= progress ? C.champagne : '#D8CFC3' }} />)}
     </Row>
   );
 }
@@ -201,11 +203,11 @@ function NoteDetail({ note, onClose }: { note: VoiceNote; onClose: () => void })
   };
   return (
     <>
-      <Row wrap gap={6}><Tag title={note.topic} color={C.pastel} />{note.tags.map((t) => <Tag key={t} title={t} />)}</Row>
+      <Row wrap gap={6}><Tag title={note.topic} />{note.tags.map((t) => <Tag key={t} title={t} />)}</Row>
       {note.blobId && <Player note={note} />}
       {note.summary && <Card style={{ gap: 4 }}><T kind="strong">In short</T><T>{note.summary}</T></Card>}
       {note.transcript ? <T selectable>{note.transcript}</T> : <T kind="small">This one has no transcript.</T>}
-      {ai && note.transcript.length > 40 && <><Button small tone="soft" title={busy ? 'Claude is reading...' : 'Summarise and tag with Claude'} onPress={() => void tidy()} disabled={busy} /><T kind="small">Sends these words, not the recording, to Claude.</T></>}
+      {ai && note.transcript.length > 40 && <><Button small tone="light" title={busy ? 'Claude is reading...' : 'Summarise and tag with Claude'} onPress={() => void tidy()} disabled={busy} /><T kind="small">Sends these words, not the recording, to Claude.</T></>}
       {problem && <T kind="strong">{problem}</T>}
       <DeleteButton onDelete={() => void erase()} />
     </>

@@ -2,12 +2,12 @@
   "expo": {
     "name": "Bloom 2027",
     "slug": "bloom-2027",
-    "scheme": "bloom",
+    "scheme": ["bloom", "ke.bloom.planner"],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FFC2D1",
+    "backgroundColor": "#F7F3EE",
     "ios": {
       "bundleIdentifier": "ke.bloom.planner",
       "supportsTablet": true,
@@ -20,7 +20,7 @@
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#FB6F92",
+        "backgroundColor": "#F7F3EE",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "permissions": [
@@ -79,7 +79,7 @@
       [
         "expo-notifications",
         {
-          "color": "#FB6F92"
+          "color": "#5E1D26"
         }
       ],
       [
@@ -87,7 +87,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 120,
-          "backgroundColor": "#FFC2D1"
+          "backgroundColor": "#F7F3EE"
         }
       ],
       [
@@ -107,6 +107,7 @@
           "background": false
         }
       ],
+      "expo-web-browser",
       "expo-sharing",
       "expo-font"
     ]

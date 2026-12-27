@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { T } from './kit';
-import { C, SPRING } from './theme';
+import { C, QUICK } from './theme';
 
 const REACH = 84;
 type Side = { label: string; run: () => void; color: string };
@@ -24,7 +24,7 @@ export function SwipeRow({ right, left, label, children }: { right?: Side; left?
     .onEnd(() => {
       if (x.value >= REACH && right) runOnJS(right.run)();
       else if (x.value <= -REACH && left) runOnJS(left.run)();
-      x.value = withSpring(0, SPRING.settle);
+      x.value = withTiming(0, QUICK);
     });
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const showR = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [10, REACH], [0, 1], 'clamp') }));

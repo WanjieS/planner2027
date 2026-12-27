@@ -1,81 +1,192 @@
-import { Platform, View } from 'react-native';
-import { useAll, useSettings } from '../data/store';
-import { savedSoFar } from '../lib/finance';
-import { streakOf } from '../lib/streak';
-import { inPeriod, TIMEFRAME_LABEL } from '../lib/time';
-import { Icon } from '../ui/Icon';
-import { fitSize, Hero, Meter, Press, Row, T } from '../ui/kit';
-import { type PageProps, type PillarId, PILLARS, toPillar } from '../ui/nav';
-import { C } from '../ui/theme';
-import { useMoney } from '../ui/useMoney';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { Image, Platform, TextInput, useWindowDimensions, View } from 'react-native';
+import { save, saveSettings, useAll, useSettings } from '../data/store';
+import { useAgenda } from '../data/useAgenda';
+import { affirmations } from '../lib/affirm';
+import { type Progress, progressOf } from '../lib/agenda';
+import { newId } from '../lib/id';
+import { addDays, dayDiff, monthName, periodOf, startOfDay, weekdayName } from '../lib/time';
+import { cue } from '../platform/feedback';
+import { Card, fitSize, IconButton, Press, Row, T, TextButton, Toggle } from '../ui/kit';
+import { type FolderId, FOLDERS, folder, go } from '../ui/nav';
+import { FOLDER_RATIO, PRINT } from '../ui/prints';
+import { Ring } from '../ui/Ring';
+import { Sheet } from '../ui/Sheet';
+import { C, F } from '../ui/theme';
 import { useLearnGlance } from './Academics';
 import { useCareerGlance } from './Career';
-import { viability } from './Ceo';
+import { useCeoGlance } from './Ceo';
+import { CoachCard } from './Coach';
+import { ContentCard, OpportunityCard } from './Content';
 import { useMoneyGlance } from './Money';
+import { NeedsAndWants } from './Needs';
 import { useSocialGlance } from './Social';
 import { useWellGlance } from './Wellness';
 
-function useCeoGlance() {
-  const ideas = useAll('idea');
-  const live = ideas.filter((i) => i.launchedAt).length;
-  const best = ideas.filter((i) => !i.launchedAt).sort((a, b) => viability(b) - viability(a))[0];
-  return { big: String(ideas.length), small: live ? `${ideas.length === 1 ? 'idea' : 'ideas'}, ${live} launched` : best ? `ideas, best scores ${viability(best)}%` : 'ideas so far' };
-}
-
-const greeting = (h: number) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
-
-/** Savings and money across the top, then one tile for each other pillar, for whichever timeframe is open. */
-export function Home(p: PageProps) {
+export function Home({ now }: { now: Date }) {
   const s = useSettings();
-  const money = useMoney();
-  const notes = useAll('voice');
-  const saved = savedSoFar(useAll('tx'), s);
-  const spent = useMoneyGlance(p);
-  const tiles: Record<Exclude<PillarId, 'home' | 'money'>, { big: string; small: string }> = {
-    ceo: useCeoGlance(), career: useCareerGlance(p), academics: useLearnGlance(p), social: useSocialGlance(p), wellness: useWellGlance(p),
-  };
-  const streak = streakOf(notes.map((n) => n.at), p.now);
-  const today = p.period.tf === 'daily' && inPeriod(p.period, p.now);
-  const line = !today ? 'All six areas in one place.'
-    : streak.doneToday ? "Today's learning summary is saved."
-    : p.now.getHours() >= 20 ? 'It is after 8:00 PM. Record what you learned today.' : 'Your learning recap is at 8:00 PM.';
-  const hello = today ? `${greeting(p.now.getHours())}${s.name ? `, ${s.name}` : ''}` : `Your ${TIMEFRAME_LABEL[p.period.tf].toLowerCase()}`;
+  const today = startOfDay(now);
+  const week = periodOf('weekly', now);
+  const entries = useAgenda(week.start, week.end, now);
+  const [day, all] = useMemo(() => {
+    const k = periodOf('daily', now).key;
+    return [progressOf(entries.filter((e) => e.day === k)), progressOf(entries)];
+  }, [entries, now]);
+  const todo = useAgenda(today, addDays(today, 1), now).filter((e) => e.on.includes('todo') && e.tick && !e.done).length;
+  const active = useAll('opportunity').filter((o) => o.stage !== 'won').length;
+  const hello = s.name ? `Welcome, ${s.name}` : 'Welcome';
   return (
     <View>
-      <View style={{ backgroundColor: C.pastel, marginHorizontal: -20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24 }}>
-        <T kind="display" adjustsFontSizeToFit numberOfLines={1} style={fitSize(hello, 34, 17)}>{hello}</T>
-        <T kind="small" color={C.burgundy} style={{ marginTop: 4 }}>{line}</T>
+      <View style={{ paddingTop: 26 }}>
+        <T kind="micro">Home Hub</T>
+        <T kind="display" accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={[fitSize(hello, 32, 21), { marginTop: 6 }]}>{hello}</T>
+        <T kind="small" style={{ marginTop: 3 }}>{weekdayName(now)}, {now.getDate()} {monthName(now.getMonth())} {now.getFullYear()}</T>
       </View>
-      <View style={{ gap: 10, marginTop: 20 }}>
-        <Press label={`Financial Liberation: ${spent.big} ${spent.small}, ${money.fmt(saved)} saved. Open`} onPress={() => toPillar('money')} style={{ backgroundColor: C.rouge, borderRadius: 16, padding: 18 }}>
-          <Row between><T kind="strong">Financial Liberation</T><Icon name="wallet" /></Row>
-          <T kind="hero" adjustsFontSizeToFit numberOfLines={1} style={[fitSize(spent.big, 44, 11), { marginTop: 14 }]}>{spent.big}</T>
-          <T kind="small" color={C.ink}>{spent.small}</T>
-          <View style={{ marginTop: 18, gap: 8 }}>
-            <Meter label="Savings goal" value={saved} max={s.savingsTarget} color={C.ink} track={C.cherry} h={8} />
-            <T kind="small" color={C.ink}>{money.fmt(saved)} saved of {money.fmt(s.savingsTarget)}</T>
-          </View>
-        </Press>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
-          {PILLARS.flatMap((x) => (x.id === 'home' || x.id === 'money' ? [] : [x])).map((x) => {
-            const g = tiles[x.id];
-            const dark = x.id === 'ceo';
-            return (
-              <Press key={x.id} label={`${x.name}: ${g.big} ${g.small}. Open`} onPress={() => toPillar(x.id)} style={{ width: dark ? '100%' : '48.5%', minHeight: dark ? 0 : 156, padding: 16, borderRadius: 16, backgroundColor: dark ? C.burgundy : C.blush }}>
-                <Row between style={{ alignItems: 'flex-start' }}>
-                  <T kind="strong" color={dark ? C.white : C.ink} style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>{x.name}</T>
-                  <Icon name={x.icon} color={dark ? C.pastel : C.burgundy} />
-                </Row>
-                <View style={dark ? { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 10 } : { flex: 1, justifyContent: 'flex-end', marginTop: 14 }}>
-                  <T kind="display" color={dark ? C.white : C.ink} style={{ fontSize: 34, lineHeight: 40 }}>{g.big}</T>
-                  <T kind="small" color={dark ? C.pastel : C.soft}>{g.small}</T>
-                </View>
-              </Press>
-            );
-          })}
-        </View>
-        {Platform.OS === 'web' && <T kind="small" center style={{ marginTop: 8 }}>This browser preview uses sample data and saves nothing.</T>}
+
+      <View style={{ flexDirection: 'row', marginTop: 24, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line, paddingVertical: 14 }}>
+        <Kpi value={`${day.pct}%`} label="of today done" />
+        <Kpi value={`${all.pct}%`} label="of this week done" />
+        <Kpi value={String(todo)} label="open quick tasks" onPress={() => go('today')} />
+        <Kpi value={String(active)} label="active opportunities" onPress={() => go('content')} last />
       </View>
+
+      <Folders now={now} />
+      <Affirmation now={now} />
+      <Rings day={day} week={all} />
+      <CoachCard day={day} week={all} now={now} />
+      <NeedsAndWants now={now} brief />
+      <ContentCard now={now} />
+      <OpportunityCard />
+      {Platform.OS === 'web' && <T kind="small" center style={{ marginTop: 28 }}>This browser preview uses sample data and saves nothing.</T>}
     </View>
   );
 }
+
+function Kpi({ value, label, onPress, last }: { value: string; label: string; onPress?: () => void; last?: boolean }) {
+  const narrow = useWindowDimensions().width < 350;
+  const body = <><T kind="display" center maxFontSizeMultiplier={1.15} style={{ fontSize: 28, lineHeight: 32 }}>{value}</T><T kind="small" center maxFontSizeMultiplier={1.15} style={{ fontSize: narrow ? 10 : 11, lineHeight: 14, letterSpacing: narrow ? -0.4 : -0.1 }}>{label}</T></>;
+  const box = { flex: 1, paddingHorizontal: 2, borderRightWidth: last ? 0 : 1, borderColor: C.line } as const;
+  return onPress ? <Press onPress={onPress} label={`${value} ${label}. Open`} style={box}>{body}</Press> : <View accessible accessibilityLabel={`${value} ${label}`} style={box}>{body}</View>;
+}
+
+/* ---------- folders ---------- */
+
+function useFolders() {
+  const { folders } = useSettings();
+  const known = FOLDERS.map((f) => f.id as string);
+  // A folder added in a later version joins the end of an older saved order.
+  const order = [...folders.order.filter((x) => known.includes(x)), ...known.filter((x) => !folders.order.includes(x))] as FolderId[];
+  return { order, shown: order.filter((x) => !folders.hidden.includes(x)), folders };
+}
+
+function Folders({ now }: { now: Date }) {
+  const { shown, folders } = useFolders();
+  const [arranging, setArranging] = useState(false);
+  const p = { period: periodOf('daily', now), now };
+  const [money, ceo, career, learn, social, well] = [useMoneyGlance(p), useCeoGlance(), useCareerGlance(p), useLearnGlance(p), useSocialGlance(p), useWellGlance(p)];
+  const drafts = useAll('content').filter((c) => c.stage !== 'published').length;
+  const line: Record<FolderId, string> = {
+    today: 'Schedule and to-dos', money: `${money.big} ${money.small.split(',')[0]} today`, ceo: `${ceo.big} ${ceo.small}`, career: `${career.big} ${career.small}`, academics: `${learn.big} ${learn.small}`,
+    social: `${social.big} ${social.small}`, wellness: `${well.big} ${well.small}`, content: `${drafts} in the works`,
+  };
+  return (
+    <View style={{ marginTop: 22 }}>
+      <Row between><T kind="title">Your folders</T><TextButton title="Arrange" onPress={() => setArranging(true)} /></Row>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -8, marginTop: 6, rowGap: folders.small ? 18 : 24 }}>
+        {shown.map((id) => <Folder key={id} id={id} line={line[id]} small={folders.small} />)}
+      </View>
+      <Sheet open={arranging} title="Arrange folders" onClose={() => setArranging(false)}><Arrange /></Sheet>
+    </View>
+  );
+}
+
+function Folder({ id, line, small }: { id: FolderId; line: string; small: boolean }) {
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const open = () => box.current ? box.current.measureInWindow((x, y, w, h) => go(id, w ? { x, y, w, h } : null)) : go(id);
+  return (
+    <Press onPress={open} label={`${folder(id).name}. ${line}. Open folder`} hitSlop={0} give={0.965} style={{ width: small ? '33.333%' : '50%', paddingHorizontal: 6, alignItems: 'center' }}>
+      <View ref={box} collapsable={false} style={{ width: '100%', aspectRatio: FOLDER_RATIO }}><Image source={PRINT[id].folder} accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} resizeMode="contain" /></View>
+      <T kind="strong" center numberOfLines={2} style={{ marginTop: small ? 0 : 2, fontSize: small ? 12 : 13.5, lineHeight: small ? 16 : 19 }}>{folder(id).name}</T>
+      {!small && <T kind="small" center numberOfLines={2} style={{ fontSize: 12, lineHeight: 16 }}>{line}</T>}
+    </Press>
+  );
+}
+
+function Arrange() {
+  const { order, folders } = useFolders();
+  const set = (patch: Partial<typeof folders>) => void saveSettings({ folders: { ...folders, order, ...patch } });
+  const move = (i: number, by: number) => {
+    const next = [...order];
+    [next[i], next[i + by]] = [next[i + by]!, next[i]!];
+    set({ order: next });
+  };
+  return (
+    <>
+      <Toggle title="Smaller folders" note="Three across instead of two." value={folders.small} onChange={(small) => set({ small })} />
+      <View>
+        {order.map((id, i) => {
+          const off = folders.hidden.includes(id);
+          return (
+            <Row key={id} gap={0} style={{ minHeight: 58, borderTopWidth: 1, borderColor: C.line }}>
+              <Image source={PRINT[id].folder} style={{ width: 46, height: 38, opacity: off ? 0.35 : 1 }} resizeMode="contain" />
+              <T kind="strong" numberOfLines={2} color={off ? C.stone : C.ink} style={{ flex: 1, marginLeft: 10 }}>{folder(id).name}</T>
+              {i > 0 && <IconButton name="arrow-up" label={`Move ${folder(id).name} up`} size={17} onPress={() => move(i, -1)} />}
+              {i < order.length - 1 ? <IconButton name="arrow-down" label={`Move ${folder(id).name} down`} size={17} onPress={() => move(i, 1)} /> : <View style={{ width: 44 }} />}
+              <IconButton name={off ? 'eye-off' : 'eye'} label={off ? `Show ${folder(id).name}` : `Hide ${folder(id).name}`} size={17} onPress={() => set({ hidden: off ? folders.hidden.filter((x) => x !== id) : [...folders.hidden, id] })} />
+            </Row>
+          );
+        })}
+      </View>
+    </>
+  );
+}
+
+/* ---------- affirmation ---------- */
+
+function Affirmation({ now }: { now: Date }) {
+  const lines = affirmations(useAll('affirmation'));
+  const [extra, setExtra] = useState(0);
+  const [edit, setEdit] = useState<{ id: string | null; text: string } | null>(null);
+  // A new one each day, and as many more as you like.
+  const line = lines[(Math.abs(dayDiff(new Date(2026, 0, 1), now)) + extra) % lines.length]!;
+  const keep = async () => {
+    if (!edit) return;
+    const text = edit.text.trim();
+    setEdit(null);
+    if (!text) return;
+    const isNew = edit.id === null;
+    await save('affirmation', { id: edit.id ?? newId(), text, createdAt: Date.now() });
+    cue('done');
+    // The newest of your own is first in the list, so bring that one round.
+    if (isNew) setExtra(lines.length + 1 - (Math.abs(dayDiff(new Date(2026, 0, 1), now)) % (lines.length + 1)));
+  };
+  const drop = async (id: string) => {
+    setEdit(null);
+    await save('affirmation', { id, text: '', createdAt: Date.now(), hidden: true });
+  };
+  return (
+    <Card fill={C.parchment} pad={24} style={{ marginTop: 34, alignItems: 'center' }}>
+      <T kind="micro">Daily affirmation</T>
+      {edit ? (
+        <TextInput
+          accessibilityLabel="Affirmation" autoFocus multiline value={edit.text} onChangeText={(text) => setEdit({ ...edit, text })} maxLength={160} placeholder="Write your own" placeholderTextColor="#85796E"
+          style={{ alignSelf: 'stretch', fontFamily: F.serifItalic, fontSize: 20, lineHeight: 27, color: C.ink, textAlign: 'center', marginTop: 12, minHeight: 60, borderBottomWidth: 1, borderColor: C.champagne, paddingVertical: 6, outlineWidth: 0, outlineStyle: 'solid' }}
+        />
+      ) : (
+        <Press onPress={() => setEdit({ id: line.id, text: line.text })} label={`${line.text} Edit`} give={0.99} style={{ marginTop: 12, minHeight: 60, justifyContent: 'center' }}><T kind="quote" center>“{line.text}”</T></Press>
+      )}
+      <Row gap={24} style={{ marginTop: 8 }}>
+        {edit ? <><TextButton title="Save" onPress={() => void keep()} /><TextButton title="Cancel" color={C.soft} onPress={() => setEdit(null)} />{edit.id && lines.length > 1 && <TextButton title="Remove" color={C.soft} onPress={() => void drop(edit.id!)} />}</>
+          : <><TextButton title="Another" onPress={() => setExtra((x) => x + 1)} /><TextButton title="Add your own" onPress={() => setEdit({ id: null, text: '' })} /></>}
+      </Row>
+    </Card>
+  );
+}
+
+const words = (p: Progress) => (p.total ? `${p.done} of ${p.total} done` : 'Nothing planned');
+const Rings = ({ day, week }: { day: Progress; week: Progress }) => (
+  <Row gap={0} style={{ marginTop: 34, justifyContent: 'space-evenly' }}>
+    <Ring pct={day.pct} label="Today" note={words(day)} />
+    <Ring pct={week.pct} label="This week" note={words(week)} />
+  </Row>
+);

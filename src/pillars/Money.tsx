@@ -10,12 +10,14 @@ import { bucketsOf, clock, inPeriod, periodOf, shortMonth, stampFor } from '../l
 import { cue } from '../platform/feedback';
 import { Bars } from '../ui/Bars';
 import { celebrate } from '../ui/Celebrate';
+import { Planned } from '../ui/Entries';
 import type { IconName } from '../ui/Icon';
 import { Button, Card, Choice, DeleteButton, Empty, Field, fitSize, Heading, Hero, Item, Meter, Row, Rule, T, TextButton, Toggle } from '../ui/kit';
 import type { PageProps } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
 import { C } from '../ui/theme';
 import { useMoney } from '../ui/useMoney';
+import { NeedsAndWants } from './Needs';
 
 const CATEGORY: Record<Category, string> = {
   food: 'Food', transport: 'Transport', bills: 'Bills', rent: 'Rent', school: 'School', health: 'Health', airtime: 'Airtime', shopping: 'Shopping',
@@ -47,24 +49,25 @@ export function Money({ period, now }: PageProps) {
   return (
     <View>
       <Hero label={`Saved for ${GOAL_YEAR}`} value={money.fmt(saved)} note={`of ${money.fmt(s.savingsTarget)}`}>
-        <Meter label="Savings goal" value={saved} max={s.savingsTarget} color={C.burgundy} track={C.white} />
-        <T kind="small" color={C.burgundy}>
+        <Meter label="Savings goal" value={saved} max={s.savingsTarget} />
+        <T kind="small" color={C.soft}>
           {saved >= s.savingsTarget ? 'You reached your goal.'
             : goal.score === null ? `${money.fmt(Math.ceil(goal.monthlyNeeded))} a month from 1 January gets there.`
             : `${goal.score}% aligned with your goal. ${money.fmt(Math.ceil(goal.monthlyNeeded))} a month from here reaches it.`}
         </T>
-        <Row><Button tone="dark" icon="plus" title="Add savings" onPress={() => setSheet('savings')} style={{ flex: 1 }} /><Button tone="light" title="Edit goal" onPress={() => setSheet('goal')} /></Row>
+        <Row><Button icon="plus" title="Add savings" onPress={() => setSheet('savings')} style={{ flex: 1 }} /><Button tone="light" title="Edit goal" onPress={() => setSheet('goal')} /></Row>
       </Hero>
 
+      <Planned pillar="money" period={period} now={now} />
       <Heading action="Paste M-Pesa" onAction={() => setSheet('paste')}>Transactions</Heading>
       <Row between style={{ marginBottom: 8 }}>
         <Figure label="In" value={money.fmt(totals.income)} />
         <Figure label="Out" value={money.fmt(totals.spent)} />
       </Row>
       {balance && <T kind="small" style={{ marginBottom: 8 }}>M-Pesa balance {money.fmt(balance.balance!)} at {clock(balance.at)}, {new Date(balance.at).getDate()} {shortMonth(new Date(balance.at).getMonth())}</T>}
-      {period.tf !== 'daily' && here.length > 0 && (money.hidden ? <T kind="small">The chart is hidden while your money is private.</T> : (
+      {period.tf !== 'daily' && here.length > 0 && (money.hidden ? <T kind="small">The chart is hidden while privacy masking is on.</T> : (
         <Bars
-          series={[{ name: 'In', color: C.burgundy }, { name: 'Out', color: C.rouge }]}
+          series={[{ name: 'In', color: C.camel }, { name: 'Out', color: C.oxblood }]}
           format={money.fmt}
           rows={bucketsOf(period).map((b) => ({
             label: b.label, long: b.long,
@@ -85,15 +88,17 @@ export function Money({ period, now }: PageProps) {
         />
       ))}
       {here.length > list.length && <TextButton title={`Show all ${here.length}`} onPress={() => setShowAll(true)} />}
-      <Button small tone="soft" icon="plus" title="Add transaction" onPress={() => setSheet('new')} style={{ marginTop: 12 }} />
+      <Button small tone="light" icon="plus" title="Add transaction" onPress={() => setSheet('new')} style={{ marginTop: 12 }} />
+
+      <NeedsAndWants now={now} />
 
       <Heading action="Set limits" onAction={() => setSheet('goal')}>Spending limits</Heading>
       <T kind="small" style={{ marginBottom: 10 }}>Counts personal spending marked as a treat, not food, fares or bills.</T>
       {limits.length === 0 ? <T kind="small">No limits set.</T> : limits.map((l) => (
         <View key={l.span} style={{ marginBottom: 18, gap: 8 }}>
           <Row between><T kind="strong">{l.span === 'daily' ? 'Today' : 'This week'}</T><T kind="small">{money.fmt(l.spent)} of {money.fmt(l.limit)}</T></Row>
-          <Meter label={`${l.span} treats`} value={l.spent} max={l.limit} color={l.over ? C.link : C.candy} />
-          {l.over && <T kind="small" color={C.link}>Over by {money.fmt(l.spent - l.limit)}</T>}
+          <Meter label={`${l.span} treats`} value={l.spent} max={l.limit} color={l.over ? C.oxblood : C.camel} />
+          {l.over && <T kind="small" color={C.oxblood}>Over by {money.fmt(l.spent - l.limit)}</T>}
         </View>
       ))}
 

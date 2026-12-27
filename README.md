@@ -1,8 +1,8 @@
 # BLOOM 2027
 
-A private life planner for iOS and Android, in pink and white. Pick a period along the top (day, week, fortnight, month, year) and a part of life along the bottom: Financial Liberation, CEO Era, Career, Teach Yourself, Networking & Social, Personal Wellness.
+A private life planner for iOS and Android. The Home Hub holds eight folders: Today, Financial Liberation, CEO Era, Career, Academics, Networking & Social, Personal Wellness, and Content & Opportunities. Each opens a workspace you can read by day, week, fortnight, month or year. The Master Calendar gathers all of them, and quick entry (the + button) puts one item in as many places as you choose.
 
-Everything lives on the phone. There is no account and no server.
+Everything lives on the phone. There is no Bloom account and no server. Connected services are optional, and the phone talks to them directly.
 
 ## Run it
 
@@ -26,12 +26,27 @@ npm run typecheck
 
 | Path | What it holds |
 | --- | --- |
-| `src/lib` | Rules with no phone or UI code: M-Pesa parsing, money sums, task rollover, streaks, dates, backup encryption |
+| `src/lib` | Rules with no phone or UI code: the shared agenda, connectors, M-Pesa parsing, money sums, task rollover, streaks, dates, backup encryption |
 | `src/data` | SQLite tables, the Zustand store, unlock and lock |
-| `src/platform` | Everything that touches the phone: keys, files, notifications, health, SMS, microphone, AI |
+| `src/platform` | Everything that touches the phone: keys, files, notifications, health, SMS, microphone, Google sign-in, AI |
 | `src/ui` | Theme, icons, buttons, lists, sheets, charts and navigation |
 | `src/pillars`, `src/screens` | The pages |
+| `scripts/make-prints.py` | Draws the folder prints and the app icon (needs numpy, scipy and Pillow) |
 | `modules/bloom-sms` | Small Kotlin module that reads SMS from the sender `MPESA` only |
+
+## Connections
+
+All of these are set up in Settings, under Connections, and none is needed to use the app.
+
+| Service | How it signs in | What it does |
+| --- | --- | --- |
+| Google Calendar | Google sign-in (OAuth 2.0 with PKCE) | Shows your events, and can send your time blocks back |
+| Google Drive and Docs, Gmail | The same | Recent file names, and starred mail as follow-ups. Read only |
+| HubSpot, Pipedrive, monday.com, Shopify, Notion | A private key you make in that service | Leads, follow-ups, sales and documents in CEO Era. Read only |
+
+The business tools use a private key because their OAuth needs a secret that only a server can keep, and Bloom has no server. To add another tool, add one entry to `src/lib/tools.ts`.
+
+Google needs an OAuth client ID that belongs to you: one of type Android (package `ke.bloom.planner`, the SHA-1 of your build, custom URI scheme turned on under Advanced settings) or type iOS (bundle `ke.bloom.planner`). In Google Auth Platform, choose the Personal user type if you are the only user. In External testing mode, Google ends the sign-in every seven days.
 
 ## Security
 
@@ -40,6 +55,7 @@ npm run typecheck
 - Wrong PINs bring growing waits.
 - The app is covered in the app switcher, and Android also blocks screenshots.
 - Backups are one encrypted file, locked with a passphrase you choose. Nobody can recover it if you forget it.
+- Sign-ins and keys for connected services are kept in the iOS Keychain or Android Keystore, and are never written to a backup. Synced events, leads and sales sit in the encrypted database, behind the same lock, and privacy masking covers them.
 - The Claude API key is stored in the Keychain or Keystore. AI features send only the text you ask them to work on, directly to Anthropic.
 - The code has not had an outside security review.
 
@@ -53,4 +69,4 @@ npm run typecheck
 
 ## Credits
 
-Type is Instrument Sans, under the SIL Open Font License. Icons are from [Lucide](https://lucide.dev), under the ISC licence.
+Type is Cormorant Garamond and DM Sans, under the SIL Open Font License. The folder prints are drawn by this repository's own script. Icons are from [Lucide](https://lucide.dev), under the ISC licence.

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { eraseEverything, unlockWithBiometrics, unlockWithPin, vault } from '../data/session';
-import { Button, Row, T, TextButton } from '../ui/kit';
+import { Icon } from '../ui/Icon';
+import { Button, Press, Row, T, TextButton } from '../ui/kit';
 import { Sheet } from '../ui/Sheet';
 import { C } from '../ui/theme';
 import { PinPad } from './PinPad';
@@ -55,17 +56,19 @@ export function Lock() {
 
   return (
     <>
-      <ScrollView style={{ backgroundColor: C.pastel }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
-        <PinPad title="Enter your PIN" note={problem ?? (Platform.OS === 'web' ? 'The preview PIN is 280427, or reload the page.' : undefined)} onFull={check} wait={wait} />
-        <Row gap={18}>
-          {bio && <TextButton color={C.burgundy} title="Use Face ID or fingerprint" onPress={() => void tryBio()} />}
-          <TextButton color={C.burgundy} title="Forgot PIN?" onPress={() => setForgot(true)} />
-        </Row>
+      <ScrollView style={{ backgroundColor: C.canvas }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
+        <PinPad title="Enter Passcode" note={problem ?? (Platform.OS === 'web' ? 'The preview PIN is 280427, or reload the page.' : undefined)} onFull={check} wait={wait} />
+        {bio && (
+          <Press onPress={() => void tryBio()} label="Open with Face ID or fingerprint" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 20, borderRadius: 24, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, marginTop: 14 }}>
+            <Icon name="fingerprint-pattern" size={20} color={C.champagne} weight={1.5} /><T kind="strong">Face ID or fingerprint</T>
+          </Press>
+        )}
+        <TextButton color={C.soft} title="Forgot your PIN?" onPress={() => setForgot(true)} />
       </ScrollView>
       <Sheet open={forgot} title="Forgot your PIN?" onClose={() => (setForgot(false), setSure(false))}>
         <T>{bio ? 'Open BLOOM with Face ID or fingerprint, then set a new PIN in Settings after confirming the old one.' : 'Nobody can recover your PIN, not even the people who made BLOOM.'}</T>
         <T>The only other way in is to erase this planner and start again. If you have a backup file and its passphrase, you can restore it afterwards.</T>
-        <View>{sure ? <><T kind="strong">Everything on this phone will be gone. Are you sure?</T><Row between><Button small tone="soft" title="Keep it" onPress={() => (setForgot(false), setSure(false))} /><TextButton title="Yes, erase it all" onPress={() => void eraseEverything()} /></Row></> : <TextButton title="Erase and start again" onPress={() => setSure(true)} />}</View>
+        <View>{sure ? <><T kind="strong">Everything on this phone will be gone. Are you sure?</T><Row between><Button small tone="light" title="Keep it" onPress={() => (setForgot(false), setSure(false))} /><TextButton title="Yes, erase it all" onPress={() => void eraseEverything()} /></Row></> : <TextButton title="Erase and start again" onPress={() => setSure(true)} />}</View>
       </Sheet>
     </>
   );

@@ -1,7 +1,9 @@
-import { InstrumentSans_400Regular } from '@expo-google-fonts/instrument-sans/400Regular';
-import { InstrumentSans_500Medium } from '@expo-google-fonts/instrument-sans/500Medium';
-import { InstrumentSans_600SemiBold } from '@expo-google-fonts/instrument-sans/600SemiBold';
-import { InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans/700Bold';
+import { CormorantGaramond_400Regular } from '@expo-google-fonts/cormorant-garamond/400Regular';
+import { CormorantGaramond_500Medium } from '@expo-google-fonts/cormorant-garamond/500Medium';
+import { CormorantGaramond_500Medium_Italic } from '@expo-google-fonts/cormorant-garamond/500Medium_Italic';
+import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
+import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
+import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
 
 import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
@@ -19,17 +21,18 @@ import { lockHeld } from './src/lib/hold';
 import { guardScreen } from './src/platform/screen';
 import { hasSms, listenForSms } from './src/platform/sms';
 import { Lock } from './src/screens/Lock';
-import { Matrix } from './src/screens/Matrix';
+import { Shell } from './src/screens/Shell';
 import { ChoosePin } from './src/screens/Setup';
 import { Celebration } from './src/ui/Celebrate';
 import { Icon } from './src/ui/Icon';
+import { closeEntry } from './src/ui/entryStore';
 import { resetNav } from './src/ui/nav';
 import { C } from './src/ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function App() {
-  const [fonts, fontError] = useFonts({ InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold });
+  const [fonts, fontError] = useFonts({ CormorantGaramond_400Regular, CormorantGaramond_500Medium, CormorantGaramond_500Medium_Italic, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold });
   const status = useSession((s) => s.status);
   const [away, setAway] = useState(false);
   const pasted = usePastedLink();
@@ -51,9 +54,9 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
-        {status === 'new' ? <ChoosePin /> : status === 'locked' ? <Lock /> : <Matrix pasted={pasted.text} onPasteDone={pasted.clear} />}
+        {status === 'new' ? <ChoosePin /> : status === 'locked' ? <Lock /> : <Shell pasted={pasted.text} onPasteDone={pasted.clear} />}
         <Celebration />
-        {away && <View style={[StyleSheet.absoluteFill, { backgroundColor: C.pastel, alignItems: 'center', justifyContent: 'center' }]}><Icon name="lock" size={44} color={C.burgundy} /></View>}
+        {away && <View style={[StyleSheet.absoluteFill, { backgroundColor: C.canvas, alignItems: 'center', justifyContent: 'center' }]}><Icon name="lock" size={30} color={C.champagne} weight={1.3} /></View>}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -90,6 +93,7 @@ function useWhileOpen(open: boolean) {
   useEffect(() => {
     if (!open) return;
     resetNav();
+    closeEntry();
     void catchUp();
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active' && useSession.getState().status === 'open') void catchUp();

@@ -81,7 +81,7 @@ export type VoiceNote = {
 export type Picnic = { id: string; title: string; memory: string; place: string; at: number; photoId?: string };
 export type Meeting = { id: string; club: string; note: string; at: number };
 export type Connection = { id: string; name: string; role: string; industry: string; note: string; at: number };
-export type Post = { id: string; topic: string; at: number };
+export type Post = { id: string; topic: string; at: number; /** Set when it was published from the content tracker. */ contentId?: string };
 export type Reading = {
   id: string;
   title: string;
@@ -102,6 +102,58 @@ export type WellnessDay = {
   steps?: number;
   calories?: number;
 };
+
+export const PILLAR_IDS = ['money', 'ceo', 'career', 'academics', 'social', 'wellness', 'content'] as const;
+export type Pillar = (typeof PILLAR_IDS)[number];
+
+/** Where a dated item is shown, besides the pillar pages it is filed under. */
+export const SURFACES = ['daily', 'weekly', 'calendar', 'todo', 'rundown'] as const;
+export type Surface = (typeof SURFACES)[number];
+export type ItemType = 'task' | 'block' | 'event' | 'deadline';
+
+/** Anything made with quick entry. It is stored once and appears wherever `show` and `pillars` say. */
+export type Item = {
+  id: string;
+  title: string;
+  type: ItemType;
+  /** Day key. */
+  date: string;
+  /** Minutes after midnight. */
+  start?: number;
+  end?: number;
+  notes: string;
+  pillars: Pillar[];
+  show: Surface[];
+  doneAt?: number;
+  createdAt: number;
+  updatedAt: number;
+  /** The copy in Google Calendar, once there is one. `off` means it was deleted there, so leave it be. */
+  google?: { id: string; pushedAt: number; off?: boolean };
+};
+
+/** Ids b0, b1 and so on replace the built-in lines. Any other id is the owner's own. */
+export type Affirmation = { id: string; text: string; createdAt: number; hidden?: boolean };
+
+export type Want = { id: string; kind: 'need' | 'want'; title: string; cost: number; coolUntil?: number; createdAt: number; boughtAt?: number; txId?: string };
+
+export const CONTENT_STAGES = ['drafted', 'scheduled', 'published'] as const;
+export type ContentStage = (typeof CONTENT_STAGES)[number];
+export type Content = { id: string; title: string; kind: 'linkedin' | 'commentary'; field: string; stage: ContentStage; /** Day key. */ date?: string; notes: string; createdAt: number };
+
+export const OPPORTUNITY_KINDS = ['job', 'internship', 'hackathon', 'scholarship', 'leadership'] as const;
+export const OPPORTUNITY_STAGES = ['saved', 'applied', 'interviewing', 'won'] as const;
+export type OpportunityStage = (typeof OPPORTUNITY_STAGES)[number];
+export type Opportunity = { id: string; title: string; org: string; kind: (typeof OPPORTUNITY_KINDS)[number]; stage: OpportunityStage; /** Day key. */ deadline?: string; link: string; notes: string; createdAt: number };
+
+/** One a day; the id is the day key. */
+export type CheckIn = { id: string; question: string; answer: string; reply?: string; at: number };
+
+/** A copy of one Google Calendar event, kept in the encrypted database and refreshed on each sync. */
+export type GEvent = { id: string; title: string; start: number; end: number; allDay: boolean; /** Day keys, for all-day events. The end is exclusive. */ startDay?: string; endDay?: string };
+
+export type ProviderId = 'hubspot' | 'pipedrive' | 'monday' | 'shopify' | 'notion' | 'drive' | 'gmail';
+/** One thing worth seeing from a connected business tool. */
+export type CrmRecord = { id: string; provider: ProviderId; kind: 'lead' | 'followup' | 'revenue' | 'doc'; title: string; stage?: string; amount?: number; currency?: string; at?: number; url?: string };
 
 export type Settings = {
   id: 'settings';
@@ -127,6 +179,11 @@ export type Settings = {
   smsSyncedAt: number;
   healthSync: boolean;
   reminders: { recap: boolean; connect: boolean; post: boolean; reading: boolean; vitamins: boolean };
+  folders: { order: string[]; hidden: string[]; small: boolean };
+  /** Google Calendar. The sign-in itself is in the phone's secure storage, never here. */
+  calendar: { on: boolean; push: boolean; syncedAt: number; /** Events to delete there, because their item was deleted here. */ gone: string[] };
+  /** When each business tool was last read. Being listed means it is connected. */
+  tools: Partial<Record<ProviderId, { syncedAt: number; problem?: string }>>;
 };
 
 export type Collections = {
@@ -142,11 +199,20 @@ export type Collections = {
   post: Post;
   reading: Reading;
   wellness: WellnessDay;
+  item: Item;
+  affirmation: Affirmation;
+  want: Want;
+  content: Content;
+  opportunity: Opportunity;
+  checkin: CheckIn;
+  gevent: GEvent;
+  crm: CrmRecord;
   settings: Settings;
 };
 export type CollectionName = keyof Collections;
 export const COLLECTIONS: CollectionName[] = [
-  'tx', 'rule', 'idea', 'entry', 'task', 'voice', 'picnic', 'meeting', 'connection', 'post', 'reading', 'wellness', 'settings',
+  'tx', 'rule', 'idea', 'entry', 'task', 'voice', 'picnic', 'meeting', 'connection', 'post', 'reading', 'wellness',
+  'item', 'affirmation', 'want', 'content', 'opportunity', 'checkin', 'gevent', 'crm', 'settings',
 ];
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -172,4 +238,7 @@ export const DEFAULT_SETTINGS: Settings = {
   smsSyncedAt: 0,
   healthSync: false,
   reminders: { recap: true, connect: true, post: true, reading: true, vitamins: true },
+  folders: { order: [], hidden: [], small: false },
+  calendar: { on: false, push: false, syncedAt: 0, gone: [] },
+  tools: {},
 };
