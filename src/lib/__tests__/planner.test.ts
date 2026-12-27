@@ -2,7 +2,7 @@ import { type Classwork, DEFAULT_SETTINGS, type GEvent, type Item, type Opportun
 import { affirmations } from '../affirm';
 import { agenda, expectedBills, overdueItems, progressOf, type Records, timeRange } from '../agenda';
 import { coach } from '../coach';
-import { authUrl, codeFrom, googleIdFor, type Http, redirectFor, syncCalendar, validClientId } from '../google';
+import { authUrl, codeFrom, googleIdFor, type Http, playProblem, redirectFor, syncCalendar, validClientId } from '../google';
 import { TOOLS } from '../tools';
 import { coolFrom, cooling, coolingLeft } from '../wants';
 
@@ -111,12 +111,17 @@ test('the coach counts correctly', () => {
 describe('Google sign-in', () => {
   const id = '123-abc.apps.googleusercontent.com';
   test('uses PKCE and never a secret', () => {
-    const u = authUrl({ clientId: id, redirect: redirectFor(id, 'ios', 'ke.bloom.planner'), scopes: ['a', 'b'], challenge: 'c', state: 's' });
+    const u = authUrl({ clientId: id, redirect: redirectFor(id), scopes: ['a', 'b'], challenge: 'c', state: 's' });
     expect(u).toContain('code_challenge_method=S256');
     expect(u).toContain(encodeURIComponent('com.googleusercontent.apps.123-abc:/oauth2redirect'));
     expect(u).not.toContain('secret');
-    expect(redirectFor(id, 'android', 'ke.bloom.planner')).toBe('ke.bloom.planner:/oauth2redirect');
     expect([validClientId(id), validClientId('evil.com')]).toEqual([true, false]);
+  });
+  test('explains what Android reports', () => {
+    expect(playProblem('DEVELOPER_ERROR').message).toMatch(/SHA-1/);
+    expect(playProblem('CANCELED').message).toMatch(/closed/);
+    expect(playProblem('SIGN_IN_REQUIRED').signIn).toBe(true);
+    expect(playProblem('INTERNAL_ERROR').message).toContain('INTERNAL_ERROR');
   });
   test('refuses an answer it did not ask for', () => {
     expect(codeFrom('x:/oauth2redirect?state=s&code=4%2Fabc', 's')).toBe('4/abc');

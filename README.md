@@ -34,6 +34,7 @@ npm run typecheck
 | `src/ui` | Theme, icons, buttons, lists, sheets, charts and navigation |
 | `src/pillars`, `src/screens` | The pages |
 | `scripts/make-prints.py` | Draws the folder prints and the app icon (needs numpy, scipy and Pillow) |
+| `modules/bloom-google` | Small Kotlin module for Google's own sign-in on Android |
 | `modules/bloom-sms` | Small Kotlin module that reads SMS from the sender `MPESA` only |
 
 ## Connections
@@ -42,7 +43,7 @@ All of these are set up in Settings, under Connections, and none is needed to us
 
 | Service | How it signs in | What it does |
 | --- | --- | --- |
-| Google Calendar | Google sign-in (OAuth 2.0 with PKCE) | Shows your events, and can send your time blocks back |
+| Google Calendar | Google sign-in (Play services on Android, OAuth 2.0 with PKCE on iPhone) | Shows your events, and can send your time blocks back |
 | Google Drive and Docs, Gmail | The same | Recent file names, and starred mail as follow-ups. Read only |
 | Google Classroom | Its own Google sign-in, so it can be a school account | Coursework, due dates and what is handed in, on Academics and in the calendar. Read only |
 | Slack | A user token (`xoxp-`) from a Slack app you create | The channels you choose, on Because She Can. Read only, no direct messages |
@@ -50,14 +51,16 @@ All of these are set up in Settings, under Connections, and none is needed to us
 
 Slack and Notion use a token you make yourself because their usual sign-in needs a secret that only a server can keep, and Bloom has no server.
 
-### Google client ID
+### Google sign-in
 
-Google needs an OAuth client ID that belongs to you.
+Google needs a Cloud project that belongs to you.
 
 1. In [Google Cloud Console](https://console.cloud.google.com), make a project and turn on the API you want: Google Classroom, Google Calendar, Google Drive or Gmail.
-2. In Google Auth Platform, set the audience. **Personal** lets in only the account that made the project, and stays signed in. **External** lets in other accounts you list under Test users, but Google ends the sign-in every seven days.
-3. Create a client of type Android: package `ke.bloom.planner`, plus the SHA-1 of your build. For the CI test build that is `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. Turn on the custom URI scheme under Advanced settings. For an iPhone, use type iOS with bundle `ke.bloom.planner`.
-4. Paste the client ID in Settings, under Connections.
+2. In Google Auth Platform, set the audience. **Personal** lets in only the account that made the project, and stays signed in. **External** lets in other accounts you list under Test users, but Google may end the sign-in every seven days.
+3. Create a client of type Android: package `ke.bloom.planner`, plus the SHA-1 of your build. For the CI test build that is `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. For an iPhone, use type iOS with bundle `ke.bloom.planner`.
+4. In Settings, under Connections, press **Continue with Google**. Android recognises the app by its package and SHA-1, so there is nothing to paste. On an iPhone, paste the client ID first.
+
+On Android the sign-in is Google's own (`modules/bloom-google`), because [Google no longer accepts custom URI schemes](https://developers.google.com/identity/protocols/oauth2/native-app) from Android apps.
 
 Google accepts one package and SHA-1 pair in one project only, so use the same project for Calendar and Classroom. If they are different accounts, choose External and list both as test users. A school can block apps it has not approved.
 
