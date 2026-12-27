@@ -9,7 +9,7 @@ export type Series = { name: string; color: string };
  * Small bar chart. One scale for every series, thin bars rising from a shared baseline. Tapping a
  * column shows its exact numbers, and each column reads them aloud to a screen reader.
  */
-export function Bars({ series, rows, format, height = 104, target }: { series: Series[]; rows: { label: string; long: string; values: number[] }[]; format: (n: number) => string; height?: number; target?: { value: number; label: string } }) {
+export function Bars({ series, rows, format, height = 128, target }: { series: Series[]; rows: { label: string; long: string; values: number[] }[]; format: (n: number) => string; height?: number; target?: { value: number; label: string } }) {
   const [picked, setPicked] = useState<number | null>(null);
   const max = Math.max(1, target?.value ?? 0, ...rows.flatMap((r) => r.values));
   const row = picked === null ? undefined : rows[picked];
@@ -26,8 +26,8 @@ export function Bars({ series, rows, format, height = 104, target }: { series: S
         ) : target ? <T kind="small">{target.label}</T> : <View />}
       </Row>
       <View style={{ height, justifyContent: 'flex-end' }}>
-        {target && <View style={{ position: 'absolute', left: 0, right: 0, bottom: (target.value / max) * (height - 4), borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: C.soft }} />}
-        <View style={{ flexDirection: 'row', height, borderBottomWidth: 1.5, borderColor: C.line }}>
+        {target && <View style={{ position: 'absolute', left: 0, right: 0, bottom: (target.value / max) * (height - 4), borderTopWidth: 1, borderStyle: 'dashed', borderColor: C.soft }} />}
+        <View style={{ flexDirection: 'row', height, borderBottomWidth: 1, borderColor: C.line }}>
           {rows.map((r, i) => (
             <Pressable key={r.long} onPress={() => setPicked(i === picked ? null : i)} accessibilityRole="button" accessibilityLabel={`${r.long}: ${r.values.map((v, k) => `${series[k]!.name} ${format(v)}`).join(', ')}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 2, borderRadius: 6, backgroundColor: i === picked ? C.blush : 'transparent' }}>
               {r.values.map((v, k) => (
@@ -38,7 +38,7 @@ export function Bars({ series, rows, format, height = 104, target }: { series: S
         </View>
       </View>
       <View style={{ flexDirection: 'row' }}>
-        {rows.map((r) => <T key={r.long} kind="small" center numberOfLines={1} style={{ flex: 1, fontSize: rows.length > 10 ? 10 : 11 }}>{r.label}</T>)}
+        {rows.map((r) => <T key={r.long} kind="small" center numberOfLines={1} style={{ flex: 1, fontSize: rows.length > 10 ? 11 : 12 }}>{r.label}</T>)}
       </View>
       <T kind="small" style={{ minHeight: 18, marginTop: 4 }}>
         {row ? `${row.long}: ${row.values.map((v, k) => (series.length > 1 ? `${series[k]!.name.toLowerCase()} ${format(v)}` : format(v))).join(', ')}` : 'Tap a bar for the numbers.'}

@@ -1,6 +1,6 @@
 # BLOOM 2027
 
-A private, sticker-covered life planner for iOS and Android. Pick a period along the top (day, week, fortnight, month, year) and a pillar down the side: Financial Liberation, CEO Era, Career, Teach Yourself, Networking & Social, Personal Wellness.
+A private life planner for iOS and Android, in pink and white. Pick a period along the top (day, week, fortnight, month, year) and a part of life along the bottom: Financial Liberation, CEO Era, Career, Teach Yourself, Networking & Social, Personal Wellness.
 
 Everything lives on the phone. There is no account and no server.
 
@@ -15,7 +15,7 @@ npx expo run:android   # or: npx expo run:ios
 
 BLOOM uses native code (SQLCipher, M-Pesa SMS, health data), so it does not run in Expo Go. Every pull request also builds an Android APK, under the `bloom-2027-android-test` artifact of the CI run. It is signed with a debug key, so use it on your own phone only.
 
-`npm run web` opens a look-around version in the browser. It keeps data in memory, has no encryption and starts empty on each reload. Do not put real data in it.
+`npm run web` opens a preview in the browser with sample data. It keeps data in memory, has no encryption and starts again on each reload. Do not put real data in it.
 
 ```sh
 npm test
@@ -29,7 +29,7 @@ npm run typecheck
 | `src/lib` | Rules with no phone or UI code: M-Pesa parsing, money sums, task rollover, streaks, dates, backup encryption |
 | `src/data` | SQLite tables, the Zustand store, unlock and lock |
 | `src/platform` | Everything that touches the phone: keys, files, notifications, health, SMS, microphone, AI |
-| `src/ui` | Theme, stickers, paper shapes, page peel, sounds and haptics |
+| `src/ui` | Theme, icons, buttons, lists, sheets, charts and navigation |
 | `src/pillars`, `src/screens` | The pages |
 | `modules/bloom-sms` | Small Kotlin module that reads SMS from the sender `MPESA` only |
 
@@ -51,6 +51,6 @@ npm run typecheck
 - There is no Safaricom Daraja webhook. It needs a hosted server and a registered till or paybill, and it cannot see a personal M-Pesa account.
 - Reminders are scheduled on the phone, so there is no Firebase. For exact times on Android, allow "Alarms and reminders".
 
-## Fonts
+## Credits
 
-Caprasimo, Figtree and Gaegu, all under the SIL Open Font License. `assets/fonts` holds a Latin subset of Gaegu with its licence.
+Type is Instrument Sans, under the SIL Open Font License. Icons are from [Lucide](https://lucide.dev), under the ISC licence.

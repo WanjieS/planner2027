@@ -24,7 +24,7 @@ export function SwipeRow({ right, left, label, children }: { right?: Side; left?
     .onEnd(() => {
       if (x.value >= REACH && right) runOnJS(right.run)();
       else if (x.value <= -REACH && left) runOnJS(left.run)();
-      x.value = withSpring(0, SPRING.bounce);
+      x.value = withSpring(0, SPRING.settle);
     });
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const showR = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [10, REACH], [0, 1], 'clamp') }));
@@ -32,8 +32,8 @@ export function SwipeRow({ right, left, label, children }: { right?: Side; left?
   const actions = [right, left].filter((s): s is Side => !!s);
   return (
     <View accessibilityLabel={label} accessibilityActions={actions.map((a) => ({ name: a.label, label: a.label }))} onAccessibilityAction={(e) => actions.find((a) => a.label === e.nativeEvent.actionName)?.run()}>
-      {right && <Animated.View style={[{ position: 'absolute', left: 0, top: 3, bottom: 3, right: 0, borderRadius: 10, backgroundColor: right.color, justifyContent: 'center', paddingLeft: 12 }, showR]}><T kind="strong" color={C.burgundy}>{right.label}</T></Animated.View>}
-      {left && <Animated.View style={[{ position: 'absolute', left: 0, top: 3, bottom: 3, right: 0, borderRadius: 10, backgroundColor: left.color, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 12 }, showL]}><T kind="strong" color={C.burgundy}>{left.label}</T></Animated.View>}
+      {right && <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, right: 0, borderRadius: 12, backgroundColor: right.color, justifyContent: 'center', paddingLeft: 12 }, showR]}><T kind="strong" color={C.ink}>{right.label}</T></Animated.View>}
+      {left && <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, right: 0, borderRadius: 12, backgroundColor: left.color, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 12 }, showL]}><T kind="strong" color={C.ink}>{left.label}</T></Animated.View>}
       <GestureDetector gesture={pan}><Animated.View style={row}>{children}</Animated.View></GestureDetector>
     </View>
   );

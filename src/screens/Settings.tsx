@@ -13,7 +13,7 @@ import { health } from '../platform/health';
 import { askToNotify } from '../platform/notify';
 import { secrets } from '../platform/secrets';
 import { askForSms, smsSupported } from '../platform/sms';
-import { Choice, Field, Ribbon, Row, T, TextButton, Toggle, Wave } from '../ui/kit';
+import { Button, Choice, Field, Row, Rule, T, TextButton, Toggle } from '../ui/kit';
 import { Sheet } from '../ui/Sheet';
 import { PinPad } from './PinPad';
 
@@ -29,7 +29,7 @@ export function Settings({ open, onClose }: { open: boolean; onClose: () => void
       {page === 'pin' && <ChangePin onDone={() => setPage('home')} />}
       {page === 'backup' && <Backup />}
       {page === 'restore' && <Restore />}
-      {page === 'erase' && <><T>This deletes your ledger, tasks, recordings, photos and settings from this phone. There is no undo.</T><Ribbon title="Keep my planner" onPress={() => setPage('home')} /><TextButton title="Erase it all" onPress={() => void eraseEverything()} /></>}
+      {page === 'erase' && <><T>This deletes your ledger, tasks, recordings, photos and settings from this phone. There is no undo.</T><Button title="Keep my planner" onPress={() => setPage('home')} /><TextButton title="Erase it all" onPress={() => void eraseEverything()} /></>}
     </Sheet>
   );
 }
@@ -83,11 +83,11 @@ function Home({ go }: { go: (p: Page) => void }) {
       <Toggle title="Hide my money" note="Shows dots in place of every amount." value={s.hideMoney} onChange={(hideMoney) => set({ hideMoney })} />
       <T kind="strong">Lock after leaving</T>
       <Choice options={LOCKS} labels={{ '0': 'At once', '30': '30 seconds', '120': '2 minutes', '600': '10 minutes' }} value={(LOCKS.find((x) => x === String(s.lockAfterSec)) ?? '30')} onChange={(v) => set({ lockAfterSec: Number(v) })} />
-      <Row wrap><TextButton title="Change PIN" onPress={() => go('pin')} /><TextButton title="Lock now" onPress={() => void lock()} /></Row>
+      <Row wrap gap={20}><TextButton title="Change PIN" onPress={() => go('pin')} /><TextButton title="Lock now" onPress={() => void lock()} /></Row>
 
       <Head>Reminders</Head>
       <Toggle title="Teach yourself" note="Every day at 8:00 PM" value={s.reminders.recap} onChange={(v) => void remind('recap')(v)} />
-      <Toggle title="LinkedIn hellos" note="Every day at 12:30 PM" value={s.reminders.connect} onChange={(v) => void remind('connect')(v)} />
+      <Toggle title="LinkedIn requests" note="Every day at 12:30 PM" value={s.reminders.connect} onChange={(v) => void remind('connect')(v)} />
       <Toggle title="Fortnightly post" note="14 days after your last one, at 10:00 AM" value={s.reminders.post} onChange={(v) => void remind('post')(v)} />
       <Toggle title="Tech horizon reading" note="Saturdays at 4:00 PM" value={s.reminders.reading} onChange={(v) => void remind('reading')(v)} />
       <Toggle title="Vitamins" note="Every day at 8:00 AM" value={s.reminders.vitamins} onChange={(v) => void remind('vitamins')(v)} />
@@ -103,7 +103,7 @@ function Home({ go }: { go: (p: Page) => void }) {
       <Head>My targets</Head>
       <Saved label="Water a day, in ml" value={String(s.waterTarget)} number min={250} max={10000} onSave={(v) => set({ waterTarget: +v })} />
       <Saved label="Steps a day" value={String(s.stepTarget)} number min={500} max={100000} onSave={(v) => set({ stepTarget: +v })} />
-      <Saved label="LinkedIn hellos a day" value={String(s.connectTarget)} number min={1} max={100} onSave={(v) => set({ connectTarget: +v })} />
+      <Saved label="LinkedIn requests a day" value={String(s.connectTarget)} number min={1} max={100} onSave={(v) => set({ connectTarget: +v })} />
       <Saved label="Picnics a semester" value={String(s.picnicTarget)} number min={1} max={50} onSave={(v) => set({ picnicTarget: +v })} />
       <Saved label="Clubs, separated by commas" value={s.clubs.join(', ')} onSave={(v) => set({ clubs: list(v) })} />
       <Saved label="Vitamins and supplements, separated by commas" value={s.vitamins.join(', ')} onSave={(v) => set({ vitamins: list(v) })} />
@@ -114,14 +114,14 @@ function Home({ go }: { go: (p: Page) => void }) {
 
       <Head>Your data</Head>
       <T kind="small">Everything stays encrypted on this phone. A backup is one file locked with a passphrase you choose.</T>
-      {canBackUp ? <Row wrap><TextButton title="Back up" onPress={() => go('backup')} /><TextButton title="Restore a backup" onPress={() => go('restore')} /></Row> : <T kind="small">Backups work in the phone app.</T>}
+      {canBackUp ? <Row wrap gap={20}><TextButton title="Back up" onPress={() => go('backup')} /><TextButton title="Restore a backup" onPress={() => go('restore')} /></Row> : <T kind="small">Backups work in the phone app.</T>}
       <TextButton title="Erase everything" onPress={() => go('erase')} />
     </>
   );
 }
 
 const list = (v: string) => [...new Set(v.split(',').map((x) => x.trim()).filter(Boolean))].slice(0, 12);
-const Head = ({ children }: { children: string }) => <View><Wave /><T kind="title" accessibilityRole="header">{children}</T></View>;
+const Head = ({ children }: { children: string }) => <View style={{ gap: 18, marginTop: 6 }}><Rule /><T kind="title" accessibilityRole="header">{children}</T></View>;
 
 /** Saves when you leave the box. A number outside its range snaps back. */
 function Saved({ label, value, onSave, number, min = 0, max = Infinity }: { label: string; value: string; onSave: (v: string) => void; number?: boolean; min?: number; max?: number }) {
@@ -142,7 +142,7 @@ function ClaudeKey() {
   return (
     <>
       <Field label="Claude API key, optional" hint="Adds AI intro notes and summaries. Your key is kept in the phone's secure storage and use is billed to your Anthropic account." value={v} onChangeText={setV} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="sk-ant-..." />
-      {v.trim().startsWith('sk-ant-') && <Ribbon small title="Save key" onPress={() => void setAiKey(v.trim()).then(() => (setHas(true), setV('')))} />}
+      {v.trim().startsWith('sk-ant-') && <Button small title="Save key" onPress={() => void setAiKey(v.trim()).then(() => (setHas(true), setV('')))} />}
     </>
   );
 }
@@ -153,21 +153,21 @@ function ChangePin({ onDone }: { onDone: () => void }) {
   const [next, setNext] = useState('');
   const [wait, setWait] = useState(0);
   useEffect(() => void vault.waitMs().then(setWait), []);
-  if (step === 'done') return <><T kind="hand" center>Your new PIN is set.</T><Ribbon title="Back to settings" onPress={onDone} /></>;
-  if (step === 'old') return <PinPad key="old" title="Your current PIN" wait={wait} onFull={async (p) => {
+  if (step === 'done') return <><T kind="strong">Your new PIN is set.</T><Button title="Back to settings" onPress={onDone} /></>;
+  if (step === 'old') return <PinPad onPaper key="old" title="Your current PIN" wait={wait} onFull={async (p) => {
     const r = await vault.unlockWithPin(p);
     if (!r.ok) return setWait(r.waitMs), 'That is not it. Try again.';
     setOld(p);
     setStep('new');
     return null;
   }} />;
-  if (step === 'new') return <PinPad key="new" title="New PIN" onFull={async (p) => {
+  if (step === 'new') return <PinPad onPaper key="new" title="New PIN" onFull={async (p) => {
     if (weakPin(p)) return 'That one is easy to guess. Try another.';
     setNext(p);
     setStep('again');
     return null;
   }} />;
-  return <PinPad key="again" title="New PIN once more" onFull={async (p) => {
+  return <PinPad onPaper key="again" title="New PIN once more" onFull={async (p) => {
     if (p !== next) return 'Those did not match. Try again.';
     if (!(await changePin(old, next)).ok) return 'The PIN could not be changed.';
     setStep('done');
@@ -199,7 +199,7 @@ function Backup() {
       <Field label="Type it again" value={b} onChangeText={setB} secureTextEntry autoCapitalize="none" autoCorrect={false} />
       {b.length > 0 && a !== b && <T kind="small">These do not match yet.</T>}
       {state && <T kind="strong">{state}</T>}
-      <Ribbon title={busy ? 'Locking it up...' : 'Make the backup'} disabled={busy || a.length < 12 || a !== b} onPress={() => void run()} />
+      <Button title={busy ? 'Encrypting...' : 'Make the backup'} disabled={busy || a.length < 12 || a !== b} onPress={() => void run()} />
     </>
   );
 }
@@ -217,7 +217,7 @@ function Restore() {
       await restoreBackup(file, pass);
       await reloadStore();
       await refreshReminders();
-      setState('Welcome back. Everything is restored.');
+      setState('Everything is restored.');
     } catch (e) {
       setState(`${e instanceof Error ? e.message : 'That did not work.'} Nothing was changed. Choose the file again to retry.`);
     }
@@ -227,10 +227,10 @@ function Restore() {
   return (
     <>
       <T kind="strong">Restoring replaces everything in this planner with the backup.</T>
-      <Ribbon small title={file ? 'File chosen' : 'Choose the backup file'} onPress={() => void pickBackup().then(setFile, () => setState('That file could not be opened.'))} />
+      <Button small tone="soft" title={file ? 'File chosen' : 'Choose the backup file'} onPress={() => void pickBackup().then(setFile, () => setState('That file could not be opened.'))} />
       <Field label="Its passphrase" value={pass} onChangeText={setPass} secureTextEntry autoCapitalize="none" autoCorrect={false} />
       {state && <T kind="strong">{state}</T>}
-      <Ribbon title={busy ? 'Unlocking...' : 'Replace and restore'} disabled={busy || !file || !pass} onPress={() => void run()} />
+      <Button title={busy ? 'Unlocking...' : 'Replace and restore'} disabled={busy || !file || !pass} onPress={() => void run()} />
     </>
   );
 }

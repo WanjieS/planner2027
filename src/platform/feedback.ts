@@ -6,8 +6,6 @@ import { settings } from '../data/store';
 const FILES = {
   tap: require('../../assets/sounds/tap.wav'),
   done: require('../../assets/sounds/done.wav'),
-  slap: require('../../assets/sounds/slap.wav'),
-  page: require('../../assets/sounds/page.wav'),
 } as const;
 export type Cue = keyof typeof FILES;
 
@@ -20,9 +18,7 @@ export function cue(name: Cue) {
   if (s.haptics && Platform.OS !== 'web') {
     const touch = {
       tap: () => Haptics.selectionAsync(),
-      page: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft),
       done: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-      slap: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
     }[name];
     touch().catch(() => {});
   }

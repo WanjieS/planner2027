@@ -24,7 +24,7 @@ export function planReminders(s: Settings, lastPostAt: number | undefined, now: 
   const out: PlannedReminder[] = [];
   const r = s.reminders;
   if (r.recap) out.push({ id: 'recap', title: 'Time to teach yourself!', body: 'Record your daily learning summary.', daily: { hour: 20, minute: 0 } });
-  if (r.connect) out.push({ id: 'connect', title: `${s.connectTarget} new hellos today`, body: 'Your LinkedIn notes are ready to write.', daily: { hour: 12, minute: 30 } });
+  if (r.connect) out.push({ id: 'connect', title: `${s.connectTarget} LinkedIn requests today`, body: 'Your LinkedIn notes are ready to write.', daily: { hour: 12, minute: 30 } });
   if (r.vitamins && s.vitamins.length) out.push({ id: 'vitamins', title: 'Vitamin time', body: 'Tick them off once you have taken them.', daily: { hour: 8, minute: 0 } });
   if (r.reading) out.push({ id: 'reading', title: 'Tech horizon', body: 'Pick a paper, a chapter or a talk.', weekly: { weekday: 7, hour: 16, minute: 0 } });
   if (r.post) {

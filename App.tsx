@@ -1,17 +1,18 @@
-import { Caprasimo_400Regular } from '@expo-google-fonts/caprasimo/400Regular';
-import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
-import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
-import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { InstrumentSans_400Regular } from '@expo-google-fonts/instrument-sans/400Regular';
+import { InstrumentSans_500Medium } from '@expo-google-fonts/instrument-sans/500Medium';
+import { InstrumentSans_600SemiBold } from '@expo-google-fonts/instrument-sans/600SemiBold';
+import { InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans/700Bold';
 
 import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { catchUp, importMpesa } from './src/data/actions';
+import { openPreview } from './src/data/preview';
 import { lock, startSession, useSession } from './src/data/session';
 import { saveSettings, settings, useSettings } from './src/data/store';
 import { lockHeld } from './src/lib/hold';
@@ -19,16 +20,16 @@ import { guardScreen } from './src/platform/screen';
 import { hasSms, listenForSms } from './src/platform/sms';
 import { Lock } from './src/screens/Lock';
 import { Matrix } from './src/screens/Matrix';
-import { Welcome } from './src/screens/Welcome';
+import { ChoosePin } from './src/screens/Setup';
 import { Celebration } from './src/ui/Celebrate';
-import { Desk } from './src/ui/Desk';
+import { Icon } from './src/ui/Icon';
 import { resetNav } from './src/ui/nav';
-import { Sticker } from './src/ui/stickers';
+import { C } from './src/ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function App() {
-  const [fonts, fontError] = useFonts({ Caprasimo_400Regular, Figtree_400Regular, Figtree_500Medium, Figtree_700Bold, Gaegu_700Bold: require('./assets/fonts/Gaegu-Bold-Latin.ttf') });
+  const [fonts, fontError] = useFonts({ InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold });
   const status = useSession((s) => s.status);
   const [away, setAway] = useState(false);
   const pasted = usePastedLink();
@@ -36,7 +37,8 @@ export default function App() {
 
   useEffect(() => {
     void guardScreen().catch(() => {});
-    void startSession();
+    // The browser has nothing to protect, so it opens on sample data. Phones start at the PIN.
+    void (Platform.OS === 'web' ? openPreview() : startSession());
   }, []);
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -48,10 +50,10 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
-        {status === 'new' ? <Welcome /> : status === 'locked' ? <Lock /> : <Matrix pasted={pasted.text} onPasteDone={pasted.clear} />}
+        <StatusBar style="dark" />
+        {status === 'new' ? <ChoosePin /> : status === 'locked' ? <Lock /> : <Matrix pasted={pasted.text} onPasteDone={pasted.clear} />}
         <Celebration />
-        {away && <View style={StyleSheet.absoluteFill}><Desk><View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Sticker name="lock" size={120} /></View></Desk></View>}
+        {away && <View style={[StyleSheet.absoluteFill, { backgroundColor: C.pastel, alignItems: 'center', justifyContent: 'center' }]}><Icon name="lock" size={44} color={C.burgundy} /></View>}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -61,6 +63,8 @@ export default function App() {
 function useAutoLock(setAway: (v: boolean) => void) {
   const left = useRef<number | null>(null);
   useEffect(() => {
+    // The browser preview holds only sample data, so switching tabs should not lock it.
+    if (Platform.OS === 'web') return;
     const sub = AppState.addEventListener('change', (state) => {
       const open = useSession.getState().status === 'open';
       if (state === 'active') {

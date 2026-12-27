@@ -12,10 +12,9 @@ import { cue } from '../platform/feedback';
 import { absorb, reveal, sweepTemp } from '../platform/files';
 import { canRecord, type Recording, useRecorder } from '../platform/recorder';
 import { celebrate } from '../ui/Celebrate';
-import { Choice, Cut, Empty, Field, Heading, Press, Ribbon, Row, T, Tag, TextButton } from '../ui/kit';
+import { Button, Card, Choice, DeleteButton, Empty, Field, Heading, Hero, Item, Row, T, Tag } from '../ui/kit';
 import type { PageProps } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
-import { Sticker } from '../ui/stickers';
 import { C } from '../ui/theme';
 
 type Draft = { recording: Recording | null };
@@ -35,54 +34,45 @@ export function Academics({ period, now }: PageProps) {
   const open = notes.find((n) => n.id === openId);
   return (
     <View>
-      <Row gap={12} style={{ marginTop: 6 }}>
-        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-          <Sticker name="flame" size={96} tilt={-5} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <T kind="display">{streak.days} {streak.days === 1 ? 'day' : 'days'}</T>
-          <T kind="small">{streak.doneToday ? 'Today is in the vault.' : streak.days ? 'Teach yourself tonight to keep it going.' : 'Start a streak with one short summary.'}{streak.best > streak.days ? ` Best so far: ${streak.best}.` : ''}</T>
-        </View>
-      </Row>
-      {inPeriod(period, now) && <Deck onRecorded={(recording) => setDraft({ recording })} onType={() => setDraft({ recording: null })} />}
+      <Hero label="Learning streak" value={`${streak.days} ${streak.days === 1 ? 'day' : 'days'}`} note={`${streak.doneToday ? "Today's summary is saved." : streak.days ? 'Record a summary today to keep it going.' : 'Save one short summary to start.'}${streak.best > streak.days ? ` Your best is ${streak.best}.` : ''}`}>
+        {inPeriod(period, now) && <Recorder onRecorded={(recording) => setDraft({ recording })} onType={() => setDraft({ recording: null })} />}
+      </Hero>
 
-      <Heading>Summary vault</Heading>
+      <Heading>Your summaries</Heading>
       {here.length > 2 && (
         <View style={{ gap: 10, marginBottom: 14 }}>
           <Choice options={['All', ...TOPIC_NAMES.filter((t) => here.some((n) => n.topic === t))]} value={topic} onChange={setTopic} />
           <Field label="Search your summaries" value={find} onChangeText={setFind} autoCorrect={false} />
         </View>
       )}
-      {list.length === 0 ? <Empty sticker="tape" title={here.length ? 'No match' : 'No tapes from this time'} body={here.length ? 'Try another word or topic.' : 'Explain one thing you learned, as if to a friend.'} /> : list.map((n) => <NoteCard key={n.id} note={n} onOpen={() => setOpen(n.id)} />)}
+      {list.length === 0 ? <Empty title={here.length ? 'No match' : 'No summaries here yet'} body={here.length ? 'Try another word or topic.' : 'Explain one thing you learned, as if to a friend.'} /> : list.map((n, i) => <NoteCard key={n.id} first={i === 0} note={n} onOpen={() => setOpen(n.id)} />)}
 
-      <Sheet open={!!draft} title="Keep this summary" onClose={() => (setDraft(null), sweepTemp())}>{draft && <NoteForm draft={draft} at={stampFor(period, now)} streak={streak} onDone={() => setDraft(null)} />}</Sheet>
+      <Sheet open={!!draft} title="Save summary" onClose={() => (setDraft(null), sweepTemp())}>{draft && <NoteForm draft={draft} at={stampFor(period, now)} streak={streak} onDone={() => setDraft(null)} />}</Sheet>
       <Sheet open={!!open} title={open?.title ?? ''} onClose={() => setOpen(null)}>{open && <NoteDetail key={open.id} note={open} onClose={() => setOpen(null)} />}</Sheet>
     </View>
   );
 }
 
-function Deck({ onRecorded, onType }: { onRecorded: (r: Recording) => void; onType: () => void }) {
+function Recorder({ onRecorded, onType }: { onRecorded: (r: Recording) => void; onType: () => void }) {
   const mic = useRecorder(onRecorded);
   const [trail, setTrail] = useState<number[]>([]);
   useEffect(() => setTrail((t) => (mic.status === 'recording' ? [...t.slice(-31), mic.level] : [])), [mic.level, mic.seconds, mic.status]);
   const on = mic.status === 'recording';
   return (
-    <Cut fill={C.candy} seed={8} pad={16} style={{ marginTop: 14 }}>
-      <View style={{ backgroundColor: C.cream, borderRadius: 10, borderWidth: 2, borderColor: C.ink, padding: 12, minHeight: 104, justifyContent: 'center' }}>
-        {on ? (
-          <>
-            <Waveform values={[...Array(32 - trail.length).fill(0.06), ...trail]} />
-            <T kind="title" center style={{ marginTop: 6 }}>{mmss(mic.seconds)}</T>
-            {mic.transcript ? <T kind="small" numberOfLines={2} center>{mic.transcript.slice(-120)}</T> : null}
-          </>
-        ) : <T kind="hand" center>{mic.status === 'saving' ? 'Putting the tape away...' : 'What did today teach you?'}</T>}
-      </View>
-      {mic.problem && <T kind="small" color={C.ink} style={{ marginTop: 8 }}>{mic.problem}</T>}
-      <Row style={{ marginTop: 12 }} between>
-        {canRecord && <Ribbon title={on ? 'Stop' : 'Record'} color={on ? C.butter : C.cream} disabled={mic.status === 'saving'} onPress={() => void (on ? mic.stop() : mic.start())} style={{ flex: 1 }} />}
-        {!on && <Ribbon title="Type it" color={C.pastel} onPress={onType} style={{ flex: 1 }} />}
+    <>
+      {on && (
+        <Card fill={C.white} style={{ gap: 6 }}>
+          <Waveform values={[...Array(32 - trail.length).fill(0.06), ...trail]} />
+          <T kind="title" center>{mmss(mic.seconds)}</T>
+          {mic.transcript ? <T kind="small" numberOfLines={2} center>{mic.transcript.slice(-120)}</T> : null}
+        </Card>
+      )}
+      {mic.problem && <T kind="small" color={C.burgundy}>{mic.problem}</T>}
+      <Row>
+        {canRecord && <Button tone="dark" icon={on ? 'square' : 'mic'} title={on ? 'Stop' : mic.status === 'saving' ? 'Saving...' : 'Record'} disabled={mic.status === 'saving'} onPress={() => void (on ? mic.stop() : mic.start())} style={{ flex: 1 }} />}
+        {!on && <Button tone={canRecord ? 'light' : 'dark'} icon="pen-line" title={canRecord ? 'Type' : 'Write a summary'} onPress={onType} style={{ flex: 1 }} />}
       </Row>
-    </Cut>
+    </>
   );
 }
 
@@ -115,7 +105,7 @@ function NoteForm({ draft, at, streak, onDone }: { draft: Draft; at: number; str
       });
       onDone();
       if (streak.doneToday) cue('done');
-      else celebrate('flame', `${streak.days + 1} ${streak.days ? 'days in a row!' : 'day. The streak begins!'}`);
+      else celebrate(streak.days ? `${streak.days + 1} days in a row` : 'Day 1 of your streak');
     } catch {
       setProblem('This could not be saved. Your recording is still here, so please try again.');
       setBusy(false);
@@ -129,26 +119,14 @@ function NoteForm({ draft, at, streak, onDone }: { draft: Draft; at: number; str
       <View style={{ gap: 6 }}><T kind="small">Topic</T><Choice options={TOPIC_NAMES} value={topic} onChange={(t) => (setTopic(t), setPicked(true))} /></View>
       <Field label="Tags, separated by commas" value={tags} onChangeText={setTags} autoCapitalize="none" />
       {problem && <T kind="strong">{problem}</T>}
-      <Ribbon title="Save to the vault" onPress={() => void submit()} disabled={busy || (!r && !transcript.trim())} />
+      <Button title="Save" onPress={() => void submit()} disabled={busy || (!r && !transcript.trim())} />
     </>
   );
 }
 
-function NoteCard({ note: n, onOpen }: { note: VoiceNote; onOpen: () => void }) {
+function NoteCard({ note: n, onOpen, first }: { note: VoiceNote; onOpen: () => void; first: boolean }) {
   const d = new Date(n.at);
-  return (
-    <Press onPress={onOpen} squish={0.98} label={`${n.title}, ${n.topic}. Open`} style={{ marginBottom: 12 }}>
-      <Cut seed={n.title.length + 1} pad={14}>
-        <Row gap={12}>
-          <Sticker name={n.blobId ? 'tape' : 'cap'} size={50} tilt={-5} />
-          <View style={{ flex: 1, gap: 3 }}>
-            <T kind="strong" numberOfLines={2}>{n.title}</T>
-            <Row gap={5} wrap><Tag title={n.topic} color={C.pastel} /><T kind="small">{d.getDate()} {shortMonth(d.getMonth())}{n.seconds ? `, ${mmss(n.seconds)}` : ''}</T></Row>
-          </View>
-        </Row>
-      </Cut>
-    </Press>
-  );
+  return <Item first={first} icon={n.blobId ? 'mic' : 'file-text'} title={n.title} note={[n.topic, `${d.getDate()} ${shortMonth(d.getMonth())}`, n.seconds ? mmss(n.seconds) : ''].filter(Boolean).join(' · ')} onPress={onOpen} label={`${n.title}, ${n.topic}. Open`} />;
 }
 
 const SPEEDS = ['1', '1.25', '1.5'] as const;
@@ -176,7 +154,7 @@ function Player({ note }: { note: VoiceNote }) {
     if (!live.current) {
       const file = await reveal(note.blobId!);
       if (!file) return setProblem(true);
-      // The sheet may have closed while the tape was being decrypted.
+      // The sheet may have closed while the recording was being decrypted.
       if (gone.current) return file.done();
       const player = createAudioPlayer({ uri: file.uri }, { updateInterval: 100 });
       player.addListener('playbackStatusUpdate', (s) => {
@@ -189,15 +167,15 @@ function Player({ note }: { note: VoiceNote }) {
     live.current.player.play();
   };
   return (
-    <Cut fill={C.blush} pad={14}>
+    <Card>
       <Waveform values={note.wave} progress={note.seconds ? state.at / note.seconds : 0} />
       <Row between style={{ marginTop: 8 }} wrap>
-        <Ribbon small title={state.playing ? 'Pause' : 'Play'} onPress={() => void press()} />
+        <Button small icon={state.playing ? 'pause' : 'play'} title={state.playing ? 'Pause' : 'Play'} onPress={() => void press()} />
         <T kind="small">{mmss(state.at)} of {mmss(note.seconds)}</T>
       </Row>
       <View style={{ marginTop: 10 }}><Choice options={SPEEDS} labels={{ '1': '1x', '1.25': '1.25x', '1.5': '1.5x' }} value={speed} onChange={(s) => (setSpeed(s), live.current?.player.setPlaybackRate(Number(s), 'high'))} /></View>
       {problem && <T kind="small">This recording could not be opened.</T>}
-    </Cut>
+    </Card>
   );
 }
 
@@ -205,7 +183,6 @@ function NoteDetail({ note, onClose }: { note: VoiceNote; onClose: () => void })
   const [ai, setAi] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [sure, setSure] = useState(false);
   useEffect(() => void getAiKey().then((k) => setAi(!!k)), []);
   const tidy = async () => {
     setBusy(true);
@@ -226,11 +203,11 @@ function NoteDetail({ note, onClose }: { note: VoiceNote; onClose: () => void })
     <>
       <Row wrap gap={6}><Tag title={note.topic} color={C.pastel} />{note.tags.map((t) => <Tag key={t} title={t} />)}</Row>
       {note.blobId && <Player note={note} />}
-      {note.summary && <Cut fill={C.butter} pad={14}><T kind="strong">In short</T><T>{note.summary}</T></Cut>}
+      {note.summary && <Card style={{ gap: 4 }}><T kind="strong">In short</T><T>{note.summary}</T></Card>}
       {note.transcript ? <T selectable>{note.transcript}</T> : <T kind="small">This one has no transcript.</T>}
-      {ai && note.transcript.length > 40 && <><Ribbon small color={C.pastel} title={busy ? 'Claude is reading...' : 'Summarise and tag with Claude'} onPress={() => void tidy()} disabled={busy} /><T kind="small">Sends these words, not the recording, to Claude.</T></>}
+      {ai && note.transcript.length > 40 && <><Button small tone="soft" title={busy ? 'Claude is reading...' : 'Summarise and tag with Claude'} onPress={() => void tidy()} disabled={busy} /><T kind="small">Sends these words, not the recording, to Claude.</T></>}
       {problem && <T kind="strong">{problem}</T>}
-      {sure ? <Row between><T kind="strong">Delete it for good?</T><Row><TextButton title="Keep" onPress={() => setSure(false)} /><TextButton title="Delete" onPress={() => void erase()} /></Row></Row> : <TextButton title="Delete" onPress={() => setSure(true)} />}
+      <DeleteButton onDelete={() => void erase()} />
     </>
   );
 }

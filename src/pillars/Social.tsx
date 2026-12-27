@@ -12,25 +12,25 @@ import { cue } from '../platform/feedback';
 import { photoUri, pickPhoto } from '../platform/files';
 import { Bars } from '../ui/Bars';
 import { celebrate } from '../ui/Celebrate';
-import { Bloom, Chip, Choice, Cut, Empty, Field, Heading, Meter, Press, Ribbon, Row, T, Tag, Tape, TextButton } from '../ui/kit';
+import { Button, Card, Check, Chip, Choice, DeleteButton, Empty, Field, Heading, Hero, Item, Press, Row, Steps, T, TextButton } from '../ui/kit';
 import type { PageProps } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
-import { Sticker } from '../ui/stickers';
+import { Icon } from '../ui/Icon';
 import { C } from '../ui/theme';
 
-type Part = 'outreach' | 'clubs' | 'post' | 'picnics' | 'reading';
-/** What each timeframe leads with. Anything left out lives on the other pages. */
+type Part = 'clubs' | 'post' | 'picnics' | 'reading';
+/** What each timeframe shows under the connection count. Anything left out lives on the other pages. */
 const ORDER: Record<Timeframe, Part[]> = {
-  daily: ['outreach', 'reading'],
-  weekly: ['clubs', 'outreach', 'reading'],
-  biweekly: ['post', 'outreach', 'clubs'],
-  monthly: ['picnics', 'clubs', 'reading', 'outreach'],
-  yearly: ['picnics', 'clubs', 'outreach', 'post', 'reading'],
+  daily: ['reading'],
+  weekly: ['clubs', 'reading'],
+  biweekly: ['post', 'clubs'],
+  monthly: ['picnics', 'clubs', 'reading'],
+  yearly: ['picnics', 'clubs', 'post', 'reading'],
 };
 const PARTS: Record<Part, (p: PageProps) => ReactNode> = {
-  outreach: (p) => <Outreach {...p} />, clubs: (p) => <Clubs {...p} />, post: (p) => <PostCard {...p} />, picnics: (p) => <Picnics {...p} />, reading: (p) => <ReadingList {...p} />,
+  clubs: (p) => <Clubs {...p} />, post: (p) => <PostCard {...p} />, picnics: (p) => <Picnics {...p} />, reading: (p) => <ReadingList {...p} />,
 };
-export const Social = (p: PageProps) => <View>{ORDER[p.period.tf].map((k) => <View key={k}>{PARTS[k](p)}</View>)}</View>;
+export const Social = (p: PageProps) => <View><Outreach {...p} />{ORDER[p.period.tf].map((k) => <View key={k}>{PARTS[k](p)}</View>)}</View>;
 
 const dateOf = (at: number) => `${new Date(at).getDate()} ${shortMonth(new Date(at).getMonth())}`;
 
@@ -40,26 +40,18 @@ function Outreach({ period, now }: PageProps) {
   const [writing, setWriting] = useState(false);
   const daily = period.tf === 'daily';
   const quick = () => void save('connection', { id: newId(), name: '', role: '', industry: '', note: '', at: stampFor(period, now) }).then(() => {
-    if (daily && people.length + 1 === s.connectTarget) celebrate('letter', `${s.connectTarget} hellos sent!`);
+    if (daily && people.length + 1 === s.connectTarget) celebrate(`All ${s.connectTarget} requests sent`);
     else cue('done');
   });
   return (
     <>
-      <Heading>LinkedIn hellos</Heading>
-      <Cut fill={C.pastel} seed={5}>
-        <Row between>
-          <View style={{ flex: 1 }}>
-            <T kind="display">{people.length}{daily ? `/${s.connectTarget}` : ''}</T>
-            <T kind="small" color={C.burgundy}>{daily ? (people.length >= s.connectTarget ? 'All sent. Go and enjoy your day.' : 'connection requests today') : 'connection requests sent'}</T>
-          </View>
-          <Sticker name="letter" size={78} tilt={8} />
-        </Row>
-        {daily && <View style={{ marginTop: 10 }}><Meter label="Connection requests" value={people.length} max={s.connectTarget} color={C.rouge} /></View>}
-        {daily && <Row style={{ marginTop: 14 }} between><Ribbon small color={C.cream} title="New note" onPress={() => setWriting(true)} style={{ flex: 1 }} /><Ribbon small color={C.butter} title="Sent one" onPress={quick} style={{ flex: 1 }} /></Row>}
-      </Cut>
-      {!daily && people.length > 0 && <View style={{ marginTop: 14 }}><Bars series={[{ name: 'Sent', color: C.moneyOut }]} format={(n) => `${n} sent`} rows={bucketsOf(period).map((b) => ({ label: b.label, long: b.long, values: [people.filter((c) => c.at >= +b.start && c.at < +b.end).length] }))} /></View>}
-      {people.filter((c) => c.name).slice(0, 6).map((c) => (
-        <Row key={c.id} between style={{ paddingVertical: 4 }}><View style={{ flex: 1 }}><T kind="strong">{c.name}</T><T kind="small">{[c.role, c.industry].filter(Boolean).join(', ') || dateOf(c.at)}</T></View><TextButton title="Remove" onPress={() => void remove('connection', c.id)} /></Row>
+      <Hero label={daily ? 'LinkedIn requests today' : 'LinkedIn requests sent'} value={daily ? `${people.length} of ${s.connectTarget}` : String(people.length)} note={!daily ? undefined : people.length >= s.connectTarget ? 'All sent for today' : `${s.connectTarget - people.length} to go`}>
+        {daily && <Steps label="Connection requests" value={people.length} max={s.connectTarget} />}
+        {daily && <Row><Button tone="dark" icon="pen-line" title="Write a note" onPress={() => setWriting(true)} style={{ flex: 1 }} /><Button tone="light" icon="check" title="Sent one" onPress={quick} style={{ flex: 1 }} /></Row>}
+      </Hero>
+      {!daily && people.length > 0 && <View style={{ marginTop: 16 }}><Bars series={[{ name: 'Sent', color: C.rouge }]} format={(n) => `${n} sent`} rows={bucketsOf(period).map((b) => ({ label: b.label, long: b.long, values: [people.filter((c) => c.at >= +b.start && c.at < +b.end).length] }))} /></View>}
+      {people.filter((c) => c.name).slice(0, 6).map((c, i) => (
+        <Item key={c.id} first={i === 0} icon="user" title={c.name} note={[c.role, c.industry].filter(Boolean).join(', ') || dateOf(c.at)} right={<TextButton title="Remove" color={C.soft} onPress={() => void remove('connection', c.id)} />} />
       ))}
       <Sheet open={writing} title="Intro note" onClose={() => setWriting(false)}><IntroForm sent={people.length} at={stampFor(period, now)} onDone={() => setWriting(false)} /></Sheet>
     </>
@@ -102,10 +94,10 @@ function IntroForm({ sent, at, onDone }: { sent: number; at: number; onDone: () 
       {problem && <T kind="strong">{problem}</T>}
       {ai && <T kind="small">Claude sees only the details above.</T>}
       <T kind="small">Press and hold the note to copy it.</T>
-      <Ribbon small color={C.pastel} title="Open LinkedIn" onPress={() => void Linking.openURL('https://www.linkedin.com/mynetwork/grow/')} />
-      <Ribbon title="Mark as sent" onPress={() => void save('connection', { id: newId(), name: name.trim(), role: role.trim(), industry, note, at }).then(() => {
+      <Button small tone="soft" title="Open LinkedIn" onPress={() => void Linking.openURL('https://www.linkedin.com/mynetwork/grow/')} />
+      <Button title="Mark as sent" onPress={() => void save('connection', { id: newId(), name: name.trim(), role: role.trim(), industry, note, at }).then(() => {
         onDone();
-        if (sent + 1 === s.connectTarget) celebrate('letter', `${s.connectTarget} hellos sent!`);
+        if (sent + 1 === s.connectTarget) celebrate(`All ${s.connectTarget} requests sent`);
         else cue('done');
       })} />
     </>
@@ -134,24 +126,22 @@ function Clubs({ period, now }: PageProps) {
   return (
     <>
       <Heading action="Log a meeting" onAction={() => setAdding(true)}>Club meetings</Heading>
-      <Cut edge="stamp" pad={18} fill={C.cream}>
-        <Row gap={12}>
-          <Bloom on={period.tf === 'weekly' ? mine.length > 0 : thisWeek} size={52} />
-          <View style={{ flex: 1 }}>
-            <T kind="title">{period.tf === 'weekly' ? (mine.length ? 'You showed up' : 'One meeting to go') : `${weeks.kept} of ${weeks.total} weeks`}</T>
-            <T kind="small">{period.tf === 'weekly' ? 'At least one meeting a week.' : 'with at least one meeting'}</T>
-          </View>
-        </Row>
-        {mine.slice(0, 8).map((m) => <Row key={m.id} between style={{ marginTop: 8 }}><View style={{ flex: 1 }}><T kind="strong">{m.club}</T><T kind="small">{dateOf(m.at)}{m.note ? `. ${m.note}` : ''}</T></View><TextButton title="Remove" onPress={() => void remove('meeting', m.id)} /></Row>)}
-      </Cut>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flex: 1 }}>
+          <T kind="title">{period.tf === 'weekly' ? (mine.length ? 'Done for this week' : 'One meeting to go') : `${weeks.kept} of ${weeks.total} weeks`}</T>
+          <T kind="small">{period.tf === 'weekly' ? 'Your goal is one meeting a week.' : 'with at least one meeting'}</T>
+        </View>
+        <Check on={period.tf === 'weekly' ? mine.length > 0 : thisWeek} size={32} />
+      </Card>
+      {mine.slice(0, 8).map((m, i) => <Item key={m.id} first={i === 0} icon="users" title={m.club} note={`${dateOf(m.at)}${m.note ? `. ${m.note}` : ''}`} right={<TextButton title="Remove" color={C.soft} onPress={() => void remove('meeting', m.id)} />} />)}
       <Sheet open={adding} title="Log a meeting" onClose={() => setAdding(false)}>
         <Choice options={s.clubs.length ? s.clubs : ['Club']} value={club} onChange={setClub} />
         <Field label="What happened?" multiline value={note} onChangeText={setNote} maxLength={300} />
-        <Ribbon title="Save" onPress={() => void save('meeting', { id: newId(), club, note: note.trim(), at: stampFor(period, now) }).then(() => {
+        <Button title="Save" onPress={() => void save('meeting', { id: newId(), club, note: note.trim(), at: stampFor(period, now) }).then(() => {
           setAdding(false);
           setNote('');
           if (thisWeek) cue('done');
-          else celebrate('heart', 'You showed up this week!');
+          else celebrate('Meeting logged for this week');
         })} />
       </Sheet>
     </>
@@ -167,17 +157,16 @@ function PostCard({ period, now }: PageProps) {
   return (
     <>
       <Heading>Fortnightly post</Heading>
-      <Cut fill={C.butter} seed={6} tilt={-0.6}>
-        <Tape />
-        <T kind="small" color={C.burgundy}>{!posts.length ? 'Your first post' : days > 0 ? `Next one in ${days} ${days === 1 ? 'day' : 'days'}, on ${dateOf(+due)}` : days === 0 ? 'Due today' : `${-days} ${days === -1 ? 'day' : 'days'} late, and still worth writing`}</T>
-        <T kind="hand" style={{ fontSize: 22, lineHeight: 26, marginVertical: 8 }}>{postPrompt(n)}</T>
+      <Card style={{ gap: 6 }}>
+        <T kind="small" color={C.burgundy}>{!posts.length ? 'Your first post' : days > 0 ? `Next one in ${days} ${days === 1 ? 'day' : 'days'}, on ${dateOf(+due)}` : days === 0 ? 'Due today' : `${-days} ${days === -1 ? 'day' : 'days'} late`}</T>
+        <T kind="title">{postPrompt(n)}</T>
         <TextButton title="Another prompt" onPress={() => setN((x) => x + 1)} />
-      </Cut>
+      </Card>
       <View style={{ marginTop: 14, gap: 8 }}>
         <Field label="What did you post about?" value={topic} onChangeText={setTopic} maxLength={100} />
-        <Ribbon small title="I posted it" onPress={() => void save('post', { id: newId(), topic: topic.trim() || postPrompt(n), at: stampFor(period, now) }).then(() => (setTopic(''), void refreshReminders(), celebrate('star', `Posted! See you in ${POST_EVERY_DAYS} days.`)))} />
+        <Button small tone="soft" icon="check" title="I posted it" onPress={() => void save('post', { id: newId(), topic: topic.trim() || postPrompt(n), at: stampFor(period, now) }).then(() => (setTopic(''), void refreshReminders(), celebrate(`Posted. Next one in ${POST_EVERY_DAYS} days`)))} />
       </View>
-      {posts.filter((p) => inPeriod(period, p.at)).slice(0, 6).map((p) => <Row key={p.id} between><View style={{ flex: 1 }}><T kind="strong">{p.topic}</T><T kind="small">{dateOf(p.at)}</T></View><TextButton title="Remove" onPress={() => void remove('post', p.id).then(refreshReminders)} /></Row>)}
+      {posts.filter((p) => inPeriod(period, p.at)).slice(0, 6).map((p, i) => <Item key={p.id} first={i === 0} icon="send" title={p.topic} note={dateOf(p.at)} right={<TextButton title="Remove" color={C.soft} onPress={() => void remove('post', p.id).then(refreshReminders)} />} />)}
     </>
   );
 }
@@ -192,28 +181,25 @@ function Picnics({ period, now }: PageProps) {
   const shown = all.filter((p) => inPeriod(period, p.at));
   return (
     <>
-      <Heading>Semester picnics</Heading>
-      <Row gap={12}>
-        <Sticker name="basket" size={92} tilt={-4} />
-        <View style={{ flex: 1 }}>
-          <T kind="display">{count} of {s.picnicTarget}</T>
-          <T kind="small">{sem.label} semester</T>
-          <Ribbon small title="Add a memory" onPress={() => setAdding(true)} style={{ marginTop: 6 }} />
-        </View>
-      </Row>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 18, marginTop: 18 }}>
-        {shown.map((p, i) => <Polaroid key={p.id} picnic={p} tilt={i % 2 ? 2 : -2} />)}
+      <Heading>Picnics</Heading>
+      <Card style={{ gap: 12 }}>
+        <View><T kind="title">{count} of {s.picnicTarget} this semester</T><T kind="small">{sem.label}</T></View>
+        <Steps label="Picnics this semester" value={count} max={s.picnicTarget} color={C.rouge} />
+        <Button small tone="light" icon="plus" title="Add a picnic" onPress={() => setAdding(true)} />
+      </Card>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16, marginTop: shown.length ? 16 : 0 }}>
+        {shown.map((p) => <Photo key={p.id} picnic={p} />)}
       </View>
-      <Sheet open={adding} title="Picnic memory" onClose={() => setAdding(false)}><PicnicForm at={+inside} onDone={() => {
+      <Sheet open={adding} title="Add a picnic" onClose={() => setAdding(false)}><PicnicForm at={+inside} onDone={() => {
         setAdding(false);
-        if (count + 1 === s.picnicTarget) celebrate('basket', 'Picnic goal reached!');
+        if (count + 1 === s.picnicTarget) celebrate('Picnic goal reached');
         else cue('done');
       }} /></Sheet>
     </>
   );
 }
 
-function Polaroid({ picnic: p, tilt }: { picnic: Picnic; tilt: number }) {
+function Photo({ picnic: p }: { picnic: Picnic }) {
   const [uri, setUri] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -223,17 +209,17 @@ function Polaroid({ picnic: p, tilt }: { picnic: Picnic; tilt: number }) {
     if (p.photoId) await removeBlob(p.photoId);
     await remove('picnic', p.id);
   };
-  const image = uri ? <Image source={{ uri }} accessibilityLabel={`Photo from ${p.title}`} style={{ width: '100%', aspectRatio: 1, borderRadius: 2 }} /> : <View style={{ width: '100%', aspectRatio: 1, backgroundColor: C.sage, alignItems: 'center', justifyContent: 'center' }}><Sticker name="basket" size={66} /></View>;
+  const image = uri ? <Image source={{ uri }} accessibilityLabel={`Photo from ${p.title}`} style={{ width: '100%', aspectRatio: 1, borderRadius: 14 }} /> : <View style={{ width: '100%', aspectRatio: 1, borderRadius: 14, backgroundColor: C.pastel, alignItems: 'center', justifyContent: 'center' }}><Icon name="trees" size={40} color={C.burgundy} /></View>;
   return (
-    <View style={{ width: '47%' }}>
+    <View style={{ width: '48.5%' }}>
       <Press onPress={() => setOpen(true)} label={`Open ${p.title}`}>
-        <Cut edge="plain" fill="#fff" pad={9} tilt={tilt}>{image}<T kind="hand" center numberOfLines={2} style={{ marginTop: 6 }}>{p.title}</T></Cut>
+        {image}<T kind="strong" numberOfLines={2} style={{ marginTop: 8 }}>{p.title}</T><T kind="small">{dateOf(p.at)}</T>
       </Press>
       <Sheet open={open} title={p.title} onClose={() => setOpen(false)}>
         {image}
         <T kind="small">{dateOf(p.at)}{p.place ? `, ${p.place}` : ''}</T>
         {p.memory ? <T>{p.memory}</T> : null}
-        <TextButton title="Delete memory" onPress={() => void erase()} />
+        <DeleteButton title="Delete picnic" onDelete={() => void erase()} />
       </Sheet>
     </View>
   );
@@ -259,9 +245,9 @@ function PicnicForm({ at, onDone }: { at: number; onDone: () => void }) {
       <Field label="Who or what was it?" value={title} onChangeText={setTitle} maxLength={60} placeholder="Karura with the Rotaract crew" />
       <Field label="Where" value={place} onChangeText={setPlace} maxLength={60} />
       <Field label="What do you want to remember?" multiline value={memory} onChangeText={setMemory} maxLength={1000} />
-      {Platform.OS !== 'web' && <Ribbon small color={C.pastel} title={kept ? 'Photo added. Swap it' : 'Add a photo'} onPress={() => void pick()} />}
+      {Platform.OS !== 'web' && <Button small tone="soft" title={kept ? 'Photo added. Swap it' : 'Add a photo'} onPress={() => void pick()} />}
       {problem && <T kind="strong">{problem}</T>}
-      <Ribbon title="Stick it in" disabled={!title.trim()} onPress={() => void save('picnic', { id: newId(), title: title.trim(), place: place.trim(), memory: memory.trim(), photoId, at }).then(onDone)} />
+      <Button title="Save" disabled={!title.trim()} onPress={() => void save('picnic', { id: newId(), title: title.trim(), place: place.trim(), memory: memory.trim(), photoId, at }).then(onDone)} />
     </>
   );
 }
@@ -280,28 +266,28 @@ function ReadingList({ period }: PageProps) {
   const [take, setTake] = useState('');
   return (
     <>
-      <Heading action="Add one" onAction={() => setAdding(true)}>Tech horizon</Heading>
-      {next.length + done.length === 0 && <Empty sticker="cap" title="Nothing on the shelf" body="Line up a paper, a book or a TED Talk for Saturday." />}
-      {next.slice(0, 5).map((r) => (
-        <Row key={r.id} gap={10} style={{ minHeight: 56, paddingVertical: 6 }}>
-          <Press quiet onPress={() => (setTake(''), setFinishing(r))} label={`Finish ${r.title}`} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Bloom on={false} /></Press>
-          <View style={{ flex: 1 }}><T kind="strong">{r.title}</T><Row gap={5} style={{ marginTop: 4 }}><Tag title={KIND[r.kind]} /><Tag title={r.field} color={C.sage} /></Row></View>
-          <TextButton title="Remove" onPress={() => void remove('reading', r.id)} />
+      <Heading action="Add one" onAction={() => setAdding(true)}>Reading list</Heading>
+      {next.length + done.length === 0 && <Empty title="Nothing to read yet" body="Add a paper, a book or a TED Talk for Saturday." />}
+      {next.slice(0, 5).map((r, i) => (
+        <Row key={r.id} gap={8} style={{ minHeight: 64, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
+          <Press quiet onPress={() => (setTake(''), setFinishing(r))} label={`Finish ${r.title}`} style={{ width: 44, height: 44, marginLeft: -9, alignItems: 'center', justifyContent: 'center' }}><Check on={false} /></Press>
+          <View style={{ flex: 1 }}><T kind="strong">{r.title}</T><T kind="small">{KIND[r.kind]} · {r.field}</T></View>
+          <TextButton title="Remove" color={C.soft} onPress={() => void remove('reading', r.id)} />
         </Row>
       ))}
       {next.length > 5 && <T kind="small">and {next.length - 5} more waiting</T>}
-      {done.length > 0 && <T kind="hand" style={{ marginTop: 10 }}>{done.length} finished {period.tf === 'daily' ? 'today' : 'in this time'}</T>}
+      {done.length > 0 && <T kind="small" style={{ marginTop: 14 }}>{done.length} finished {period.tf === 'daily' ? 'today' : 'in this time'}</T>}
       {done.map((r) => <View key={r.id} style={{ paddingVertical: 4 }}><T kind="strong">{r.title}</T>{r.takeaway ? <T kind="small">{r.takeaway}</T> : null}</View>)}
-      <Sheet open={adding} title="Add to the shelf" onClose={() => setAdding(false)}>
+      <Sheet open={adding} title="Add to reading list" onClose={() => setAdding(false)}>
         <Field label="Title" value={title} onChangeText={setTitle} maxLength={120} />
         <Row wrap gap={8}>{(Object.keys(KIND) as Reading['kind'][]).map((k) => <Chip key={k} title={KIND[k]} on={k === kind} onPress={() => setKind(k)} />)}</Row>
         <Choice options={FIELDS} value={field} onChange={setField} />
-        <Ribbon title="Add" disabled={!title.trim()} onPress={() => void save('reading', { id: newId(), title: title.trim(), kind, field, addedAt: Date.now() }).then(() => (setTitle(''), setAdding(false)))} />
+        <Button title="Add" disabled={!title.trim()} onPress={() => void save('reading', { id: newId(), title: title.trim(), kind, field, addedAt: Date.now() }).then(() => (setTitle(''), setAdding(false)))} />
       </Sheet>
       <Sheet open={!!finishing} title="Finished it" onClose={() => setFinishing(null)}>
         <T kind="strong">{finishing?.title}</T>
         <Field label="One line worth keeping" value={take} onChangeText={setTake} maxLength={200} multiline />
-        <Ribbon title="Done" onPress={() => { if (finishing) void save('reading', { ...finishing, finishedAt: Date.now(), takeaway: take.trim() || undefined }).then(() => (setFinishing(null), celebrate('cap', 'One more idea in your head!'))); }} />
+        <Button title="Done" onPress={() => { if (finishing) void save('reading', { ...finishing, finishedAt: Date.now(), takeaway: take.trim() || undefined }).then(() => (setFinishing(null), celebrate('Finished and saved'))); }} />
       </Sheet>
     </>
   );
@@ -311,5 +297,5 @@ export function useSocialGlance({ period }: PageProps) {
   const s = useSettings();
   const c = useAll('connection').filter((x) => inPeriod(period, x.at)).length;
   const m = useAll('meeting').filter((x) => inPeriod(period, x.at)).length;
-  return { big: period.tf === 'daily' ? `${c}/${s.connectTarget}` : String(c), small: `hellos, ${m} ${m === 1 ? 'meeting' : 'meetings'}` };
+  return { big: period.tf === 'daily' ? `${c}/${s.connectTarget}` : String(c), small: `requests, ${m} ${m === 1 ? 'meeting' : 'meetings'}` };
 }

@@ -10,11 +10,10 @@ import { bucketsOf, clock, inPeriod, periodOf, shortMonth, stampFor } from '../l
 import { cue } from '../platform/feedback';
 import { Bars } from '../ui/Bars';
 import { celebrate } from '../ui/Celebrate';
-import { Jar } from '../ui/Jar';
-import { Choice, Cut, Empty, Field, fitSize, Heading, Meter, Pin, Press, Ribbon, Row, T, Tag, TextButton, Toggle, Wave } from '../ui/kit';
+import type { IconName } from '../ui/Icon';
+import { Button, Card, Choice, DeleteButton, Empty, Field, fitSize, Heading, Hero, Item, Meter, Row, Rule, T, TextButton, Toggle } from '../ui/kit';
 import type { PageProps } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
-import { Sticker, type StickerName } from '../ui/stickers';
 import { C } from '../ui/theme';
 import { useMoney } from '../ui/useMoney';
 
@@ -25,11 +24,16 @@ const CATEGORY: Record<Category, string> = {
 const OUT: Category[] = ['food', 'transport', 'bills', 'rent', 'school', 'health', 'airtime', 'shopping', 'fun', 'cash', 'people', 'business', 'other'];
 const ESSENTIAL = new Set<Category>(['food', 'transport', 'bills', 'rent', 'school', 'health', 'airtime', 'business', 'savings', 'income']);
 
+const ICON: Record<Category, IconName> = {
+  food: 'utensils', transport: 'bus', bills: 'receipt', rent: 'house', school: 'graduation-cap', health: 'heart-pulse', airtime: 'smartphone', shopping: 'shopping-bag',
+  fun: 'ticket', cash: 'banknote', people: 'user', savings: 'piggy-bank', income: 'arrow-down-left', business: 'store', other: 'ellipsis',
+};
+
 export function Money({ period, now }: PageProps) {
   const txs = useAll('tx');
   const s = useSettings();
   const money = useMoney();
-  const [sheet, setSheet] = useState<'paste' | 'goal' | 'jar' | Tx | 'new' | null>(null);
+  const [sheet, setSheet] = useState<'paste' | 'goal' | 'savings' | Tx | 'new' | null>(null);
   const [showAll, setShowAll] = useState(false);
 
   const here = useMemo(() => txs.filter((t) => inPeriod(period, t.at)).sort((a, b) => b.at - a.at), [txs, period]);
@@ -42,26 +46,17 @@ export function Money({ period, now }: PageProps) {
 
   return (
     <View>
-      <Row gap={4} style={{ alignItems: 'flex-end' }}>
-        <Press onPress={() => setSheet('jar')} label="Add to your savings jar"><Jar share={saved / s.savingsTarget} size={122} /></Press>
-        <View style={{ flex: 1, paddingBottom: 12, paddingLeft: 6 }}>
-          <T kind="small">Saved for {GOAL_YEAR}</T>
-          <T kind="display" adjustsFontSizeToFit numberOfLines={1} style={fitSize(money.fmt(saved), 25, 9)}>{money.fmt(saved)}</T>
-          <T kind="small">of {money.fmt(s.savingsTarget)}</T>
-          <TextButton title="Change goal" onPress={() => setSheet('goal')} />
-        </View>
-      </Row>
-      <Cut edge="scallop" fill={C.butter} pad={16} seed={2} style={{ marginTop: 6 }}>
-        <T kind="hand" center>
-          {goal.score === null ? `Your goal starts on 1 January. ${money.fmt(Math.ceil(goal.monthlyNeeded))} a month gets you there.`
-            : money.hidden ? `${goal.score}% aligned with your savings goal`
-            : `${goal.score}% aligned with your ${`KES ${money.short(s.savingsTarget)}`} goal`}
+      <Hero label={`Saved for ${GOAL_YEAR}`} value={money.fmt(saved)} note={`of ${money.fmt(s.savingsTarget)}`}>
+        <Meter label="Savings goal" value={saved} max={s.savingsTarget} color={C.burgundy} track={C.white} />
+        <T kind="small" color={C.burgundy}>
+          {saved >= s.savingsTarget ? 'You reached your goal.'
+            : goal.score === null ? `${money.fmt(Math.ceil(goal.monthlyNeeded))} a month from 1 January gets there.`
+            : `${goal.score}% aligned with your goal. ${money.fmt(Math.ceil(goal.monthlyNeeded))} a month from here reaches it.`}
         </T>
-        {goal.score !== null && <T kind="small" center>{saved >= s.savingsTarget ? 'You made it. Every shilling.' : `${money.fmt(Math.ceil(goal.monthlyNeeded))} a month from here finishes it.`}</T>}
-      </Cut>
-      <Ribbon title="Add to the jar" onPress={() => setSheet('jar')} style={{ marginTop: 12 }} />
+        <Row><Button tone="dark" icon="plus" title="Add savings" onPress={() => setSheet('savings')} style={{ flex: 1 }} /><Button tone="light" title="Edit goal" onPress={() => setSheet('goal')} /></Row>
+      </Hero>
 
-      <Heading action="Paste M-Pesa" onAction={() => setSheet('paste')}>Money moves</Heading>
+      <Heading action="Paste M-Pesa" onAction={() => setSheet('paste')}>Transactions</Heading>
       <Row between style={{ marginBottom: 8 }}>
         <Figure label="In" value={money.fmt(totals.income)} />
         <Figure label="Out" value={money.fmt(totals.spent)} />
@@ -69,7 +64,7 @@ export function Money({ period, now }: PageProps) {
       {balance && <T kind="small" style={{ marginBottom: 8 }}>M-Pesa balance {money.fmt(balance.balance!)} at {clock(balance.at)}, {new Date(balance.at).getDate()} {shortMonth(new Date(balance.at).getMonth())}</T>}
       {period.tf !== 'daily' && here.length > 0 && (money.hidden ? <T kind="small">The chart is hidden while your money is private.</T> : (
         <Bars
-          series={[{ name: 'In', color: C.moneyIn }, { name: 'Out', color: C.moneyOut }]}
+          series={[{ name: 'In', color: C.burgundy }, { name: 'Out', color: C.rouge }]}
           format={money.fmt}
           rows={bucketsOf(period).map((b) => ({
             label: b.label, long: b.long,
@@ -77,57 +72,44 @@ export function Money({ period, now }: PageProps) {
           }))}
         />
       ))}
+      <View style={{ height: 8 }} />
 
-      <Cut edge="receipt" pad={0} style={{ marginTop: 14, paddingVertical: 20, paddingHorizontal: 14 }}>
-        <Pin />
-        {here.length === 0 ? (
-          <Empty sticker="purse" title="No receipts here yet" body={s.smsImport ? 'New M-Pesa messages land here by themselves.' : 'Paste an M-Pesa message or write one in yourself.'} />
-        ) : list.map((t, i) => (
-          <View key={t.id}>
-            {i > 0 && <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: C.line }} />}
-            <Press onPress={() => setSheet(t)} squish={0.98} label={`${t.party}, ${t.direction === 'in' ? 'received' : 'paid'} ${money.fmt(t.amount)}, ${CATEGORY[t.category]}. Edit`} style={{ flexDirection: 'row', gap: 8, paddingVertical: 10, alignItems: 'center' }}>
-              <View style={{ flex: 1, gap: 3 }}>
-                <T kind="strong" numberOfLines={1}>{t.party}</T>
-                <Row gap={5} wrap>
-                  <Tag title={CATEGORY[t.category]} color={t.category === 'savings' ? C.sage : C.blush} />
-                  {t.scope === 'business' && <Tag title="Business" color={C.butter} />}
-                  <T kind="small" style={{ fontSize: 12 }}>{period.tf === 'daily' ? clock(t.at) : `${new Date(t.at).getDate()} ${shortMonth(new Date(t.at).getMonth())}`}</T>
-                </Row>
-              </View>
-              <T kind="strong" color={t.direction === 'in' ? '#3D6630' : C.ink}>{t.direction === 'in' ? '+' : ''}{money.fmt(t.amount).replace('KES ', '')}</T>
-            </Press>
-          </View>
-        ))}
-        {here.length > list.length && <TextButton title={`Show all ${here.length}`} onPress={() => setShowAll(true)} />}
-      </Cut>
-      <Ribbon small color={C.pastel} title="Write one in" onPress={() => setSheet('new')} style={{ marginTop: 14 }} />
+      {here.length === 0 ? (
+        <Empty title="No transactions here yet" body={s.smsImport ? 'New M-Pesa messages appear here by themselves.' : 'Paste an M-Pesa message, or add one yourself.'} />
+      ) : list.map((t, i) => (
+        <Item
+          key={t.id} first={i === 0} icon={ICON[t.category]} title={t.party}
+          note={[CATEGORY[t.category], t.scope === 'business' && t.category !== 'business' ? 'Business' : '', period.tf === 'daily' ? clock(t.at) : `${new Date(t.at).getDate()} ${shortMonth(new Date(t.at).getMonth())}`].filter(Boolean).join(' · ')}
+          onPress={() => setSheet(t)} label={`${t.party}, ${t.direction === 'in' ? 'received' : 'paid'} ${money.fmt(t.amount)}, ${CATEGORY[t.category]}. Edit`}
+          right={<T kind="strong">{t.direction === 'in' ? '+' : '−'}{money.fmt(t.amount).replace('KES ', '')}</T>}
+        />
+      ))}
+      {here.length > list.length && <TextButton title={`Show all ${here.length}`} onPress={() => setShowAll(true)} />}
+      <Button small tone="soft" icon="plus" title="Add transaction" onPress={() => setSheet('new')} style={{ marginTop: 12 }} />
 
-      <Heading action="Set limits" onAction={() => setSheet('goal')}>Treat limits</Heading>
-      <T kind="small" style={{ marginBottom: 10 }}>Counts personal spending you marked as a treat, not food, fares or bills.</T>
+      <Heading action="Set limits" onAction={() => setSheet('goal')}>Spending limits</Heading>
+      <T kind="small" style={{ marginBottom: 10 }}>Counts personal spending marked as a treat, not food, fares or bills.</T>
       {limits.length === 0 ? <T kind="small">No limits set.</T> : limits.map((l) => (
-        <View key={l.span} style={{ marginBottom: 14, gap: 5 }}>
+        <View key={l.span} style={{ marginBottom: 18, gap: 8 }}>
           <Row between><T kind="strong">{l.span === 'daily' ? 'Today' : 'This week'}</T><T kind="small">{money.fmt(l.spent)} of {money.fmt(l.limit)}</T></Row>
-          <Meter label={`${l.span} treats`} value={l.spent} max={l.limit} color={l.over ? C.rouge : C.sage} />
-          {l.over && <Row gap={6}><Sticker name="candy" size={30} /><T kind="hand" style={{ flex: 1 }}>Over by {money.fmt(l.spent - l.limit)}. Tomorrow is a fresh page.</T></Row>}
+          <Meter label={`${l.span} treats`} value={l.spent} max={l.limit} color={l.over ? C.link : C.candy} />
+          {l.over && <T kind="small" color={C.link}>Over by {money.fmt(l.spent - l.limit)}</T>}
         </View>
       ))}
 
       <PasteSheet open={sheet === 'paste'} onClose={() => setSheet(null)} />
       <GoalSheet open={sheet === 'goal'} onClose={() => setSheet(null)} />
-      <JarSheet open={sheet === 'jar'} at={stampFor(period, now)} onClose={() => setSheet(null)} />
+      <SavingsSheet open={sheet === 'savings'} at={stampFor(period, now)} onClose={() => setSheet(null)} />
       <TxSheet key={typeof sheet === 'object' && sheet ? sheet.id : String(sheet)} tx={typeof sheet === 'object' ? sheet : null} open={sheet === 'new' || (typeof sheet === 'object' && sheet !== null)} at={stampFor(period, now)} onClose={() => setSheet(null)} />
     </View>
   );
 }
 
-export const Figure = ({ label, value, sticker }: { label: string; value: string; sticker?: StickerName }) => (
-  <Row gap={6} style={{ flex: 1 }}>
-    {sticker && <Sticker name={sticker} size={36} />}
-    <View style={{ flex: 1 }}>
-      <T kind="small">{label}</T>
-      <T kind="title" adjustsFontSizeToFit numberOfLines={1} style={fitSize(value, 19, 11)}>{value}</T>
-    </View>
-  </Row>
+const Figure = ({ label, value }: { label: string; value: string }) => (
+  <Card style={{ flex: 1 }}>
+    <T kind="small">{label}</T>
+    <T kind="title" adjustsFontSizeToFit numberOfLines={1} style={fitSize(value, 20, 11)}>{value}</T>
+  </Card>
 );
 
 export function PasteSheet({ open, onClose, initial = '' }: { open: boolean; onClose: () => void; initial?: string }) {
@@ -148,33 +130,33 @@ export function PasteSheet({ open, onClose, initial = '' }: { open: boolean; onC
     <Sheet open={open} title="Paste M-Pesa messages" onClose={close}>
       <T>Copy one message or many from your inbox. They are read on this phone and never sent anywhere.</T>
       <Field label="Messages" multiline value={text} onChangeText={(t) => (setText(t), setResult(null))} placeholder="TAB1CD2EF3 Confirmed. Ksh500.00 sent to..." autoCorrect={false} style={{ minHeight: 150, fontSize: 15 }} />
-      {result && <Cut fill={C.butter} pad={14}><T kind="strong" accessibilityLiveRegion="polite">{result}</T></Cut>}
-      <Ribbon title="Add to ledger" onPress={run} disabled={!text.trim()} />
+      {result && <Card><T kind="strong" accessibilityLiveRegion="polite">{result}</T></Card>}
+      <Button title="Add to ledger" onPress={run} disabled={!text.trim()} />
     </Sheet>
   );
 }
 
-function JarSheet({ open, onClose, at }: { open: boolean; onClose: () => void; at: number }) {
+function SavingsSheet({ open, onClose, at }: { open: boolean; onClose: () => void; at: number }) {
   const [amount, setAmount] = useState('');
   const n = parseAmount(amount);
   const move = async (direction: 'in' | 'out') => {
     if (!n) return;
     const s = settings();
     const before = savedSoFar(all('tx'), s);
-    await save('tx', { id: newId(), direction, amount: n, fee: 0, party: direction === 'out' ? 'Savings jar' : 'Taken from savings', category: 'savings', scope: 'personal', essential: true, at, source: 'manual' });
+    await save('tx', { id: newId(), direction, amount: n, fee: 0, party: direction === 'out' ? 'Savings' : 'Taken from savings', category: 'savings', scope: 'personal', essential: true, at, source: 'manual' });
     setAmount('');
     onClose();
     if (direction === 'out') {
       const after = before + n;
-      celebrate(after >= s.savingsTarget && before < s.savingsTarget ? 'bow' : 'purse', after >= s.savingsTarget && before < s.savingsTarget ? 'The jar is full. You did it!' : 'Into the jar!');
+      celebrate(after >= s.savingsTarget && before < s.savingsTarget ? 'You reached your savings goal' : 'Added to your savings');
     }
   };
   return (
-    <Sheet open={open} title="Savings jar" onClose={onClose}>
+    <Sheet open={open} title="Add savings" onClose={onClose}>
       <Field label="Amount in KES" value={amount} onChangeText={setAmount} keyboardType="numbers-and-punctuation" placeholder="2,000 or 2k" autoFocus />
-      <T kind="small">M-Shwari, Ziidi and KCB M-Pesa transfers join the jar by themselves when you import them, so only add other savings here.</T>
-      <Ribbon title="Put it in" onPress={() => void move('out')} disabled={!n} />
-      <TextButton title="Take this much out" onPress={() => void move('in')} disabled={!n} />
+      <T kind="small">M-Shwari, Ziidi and KCB M-Pesa transfers are counted when you import them, so only add other savings here.</T>
+      <Button title="Add" onPress={() => void move('out')} disabled={!n} />
+      <TextButton title="Take this amount out" onPress={() => void move('in')} disabled={!n} />
     </Sheet>
   );
 }
@@ -195,10 +177,10 @@ function GoalForm({ onClose }: { onClose: () => void }) {
     <>
       <Field label={`Savings target for ${GOAL_YEAR}, in KES`} value={v.target} onChangeText={set('target')} keyboardType="numbers-and-punctuation" />
       <Field label="Already saved before you started" value={v.opening} onChangeText={set('opening')} keyboardType="numbers-and-punctuation" />
-      <Wave />
+      <Rule />
       <Field label="Daily treat limit" hint="Leave empty for no limit." value={v.day} onChangeText={set('day')} keyboardType="numbers-and-punctuation" />
       <Field label="Weekly treat limit" value={v.week} onChangeText={set('week')} keyboardType="numbers-and-punctuation" />
-      <Ribbon title="Save" disabled={!ok} onPress={() => { if (ok) void saveSettings({ savingsTarget: target, openingSavings: opening, dailyLimit: day, weeklyLimit: week }).then(onClose); }} />
+      <Button title="Save" disabled={!ok} onPress={() => { if (ok) void saveSettings({ savingsTarget: target, openingSavings: opening, dailyLimit: day, weeklyLimit: week }).then(onClose); }} />
     </>
   );
 }
@@ -213,7 +195,6 @@ function TxSheet({ tx, open, onClose, at }: { tx: Tx | null; open: boolean; onCl
   const [essential, setEssential] = useState(tx?.essential ?? true);
   const [ventureId, setVenture] = useState(tx?.ventureId);
   const [remember, setRemember] = useState(!!tx && tx.source !== 'manual');
-  const [sure, setSure] = useState(false);
   const n = parseAmount(amount);
   const cat: Category = category === 'savings' ? 'savings' : direction === 'in' ? (category === 'other' ? 'other' : 'income') : category === 'income' ? 'other' : category;
 
@@ -244,8 +225,8 @@ function TxSheet({ tx, open, onClose, at }: { tx: Tx | null; open: boolean; onCl
       )}
       {direction === 'out' && scope === 'personal' && cat !== 'savings' && <Toggle title="This was a treat" note="Treats count towards your limits." value={!essential} onChange={(t) => setEssential(!t)} />}
       {tx && tx.source !== 'manual' && <Toggle title={`Always file ${party || 'this'} this way`} value={remember} onChange={setRemember} />}
-      <Ribbon title="Save" onPress={() => void submit()} disabled={!n} />
-      {tx && (sure ? <Row between><T kind="strong">Delete it for good?</T><Row><TextButton title="Keep" onPress={() => setSure(false)} /><TextButton title="Delete" onPress={() => void remove('tx', tx.id).then(onClose)} /></Row></Row> : <TextButton title="Delete entry" onPress={() => setSure(true)} />)}
+      <Button title="Save" onPress={() => void submit()} disabled={!n} />
+      {tx && <DeleteButton title="Delete entry" onDelete={() => void remove('tx', tx.id).then(onClose)} />}
     </Sheet>
   );
 }
@@ -255,5 +236,5 @@ export function useMoneyGlance(p: PageProps) {
   const txs = useAll('tx');
   const money = useMoney();
   const t = ledgerTotals(txs, periodOf(p.period.tf, p.period.start));
-  return { big: money.short(t.spent), small: t.count ? `spent, ${money.short(t.income)} in` : 'nothing spent' };
+  return { big: money.fmt(t.spent), small: t.count ? `spent, ${money.fmt(t.income)} received` : 'spent' };
 }

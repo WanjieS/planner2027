@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#4D1623",
+    "backgroundColor": "#FFC2D1",
     "ios": {
       "bundleIdentifier": "ke.bloom.planner",
       "supportsTablet": true,
@@ -20,7 +20,7 @@
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#4D1623",
+        "backgroundColor": "#FB6F92",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "permissions": [
@@ -86,8 +86,8 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 180,
-          "backgroundColor": "#4D1623"
+          "imageWidth": 120,
+          "backgroundColor": "#FFC2D1"
         }
       ],
       [
