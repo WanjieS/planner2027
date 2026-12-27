@@ -79,7 +79,7 @@ Paste a link on the Opportunities page and choose the day to apply by. The phone
 - The database is encrypted with SQLCipher. Recordings and photos are encrypted with it.
 - A random key opens the database. That key is wrapped by a key derived from the six-digit PIN (scrypt), and held in the iOS Keychain or Android Keystore. Fingerprint or face unlock uses a second copy that the phone releases only after a biometric check.
 - Wrong PINs bring growing waits.
-- The app is covered in the app switcher, and Android also blocks screenshots.
+- The app is covered in the app switcher. Android also blocks screenshots, unless **Allow screenshots** is switched on in Settings. The PIN screen is always blocked.
 - Backups are one encrypted file, locked with a passphrase you choose. Nobody can recover it if you forget it.
 - Sign-ins and keys for connected services are kept in the iOS Keychain or Android Keystore, and are never written to a backup. Synced events, messages, coursework and mail subjects sit in the encrypted database, behind the same lock, and privacy masking covers events, messages and mail subjects.
 - The Claude API key is stored in the Keychain or Keystore. AI features send only the text you ask them to work on, directly to Anthropic.

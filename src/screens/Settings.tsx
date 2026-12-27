@@ -97,6 +97,7 @@ function Home({ go }: { go: (p: Page) => void }) {
       <Head>Lock and privacy</Head>
       {bioReady && <Toggle title="Face ID or fingerprint" note="Your PIN always works too." value={bio} onChange={(v) => void face(v)} />}
       <Toggle title="Privacy masking" note="Covers amounts, Slack messages, follow-ups and synced event titles." value={s.hideMoney} onChange={(hideMoney) => set({ hideMoney })} />
+      {Platform.OS !== 'ios' && <Toggle title="Allow screenshots" note={s.screenshots ? 'Screenshots, screen recording and casting can show what is open. The PIN screen stays blocked.' : 'Off blocks screenshots, screen recording and casting of your planner.'} value={s.screenshots} onChange={(screenshots) => set({ screenshots })} />}
       <T kind="strong">Lock after leaving</T>
       <Choice options={LOCKS} labels={{ '0': 'At once', '30': '30 seconds', '120': '2 minutes', '600': '10 minutes' }} value={(LOCKS.find((x) => x === String(s.lockAfterSec)) ?? '30')} onChange={(v) => set({ lockAfterSec: Number(v) })} />
       <Row wrap gap={20}><TextButton title="Change PIN" onPress={() => go('pin')} /><TextButton title="Lock now" onPress={() => void lock()} /></Row>

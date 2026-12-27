@@ -172,6 +172,8 @@ export type Settings = {
   stepTarget: number;
   vitamins: string[];
   hideMoney: boolean;
+  /** Android blocks screenshots of the open planner unless this is on. */
+  screenshots: boolean;
   haptics: boolean;
   lockAfterSec: number;
   onDeviceSpeech: boolean;
@@ -238,6 +240,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stepTarget: 8_000,
   vitamins: ['Multivitamin'],
   hideMoney: false,
+  screenshots: false,
   haptics: true,
   lockAfterSec: 30,
   onDeviceSpeech: true,
