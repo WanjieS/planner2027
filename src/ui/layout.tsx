@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
-export const RAIL = 92;
-const PAGE = 1160;
+/** The bar down the left of a tablet, with the desk showing around it. */
+export const RAIL = 108;
+export const EDGE = 14;
+const PAGE = 1240;
 
 /**
  * Phones get one column and a bar along the bottom. From 700 points, which is a tablet held upright,
@@ -11,7 +13,7 @@ const PAGE = 1160;
 export function useLayout() {
   const { width, height } = useWindowDimensions();
   const tablet = width >= 700;
-  const stage = tablet ? width - RAIL : width;
+  const stage = tablet ? width - RAIL - EDGE : width;
   return { tablet, broad: width >= 1000, short: height < 560, width, stage, page: Math.min(stage, PAGE), left: tablet ? RAIL : 0 };
 }
 export const PAGE_WIDTH = PAGE;

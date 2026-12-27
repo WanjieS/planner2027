@@ -38,8 +38,8 @@ export function Connections() {
     const on: { syncedAt: number; problem?: string } | undefined = state(id);
     return (
       <Press key={id} onPress={press} label={`${name}, ${on ? 'connected' : 'not connected'}`} give={0.99} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: 11, borderTopWidth: first ? 0 : 1, borderColor: C.line }}>
-        <View style={{ flex: 1 }}><T kind="strong">{name}</T><T kind="small" color={on?.problem ? C.oxblood : C.soft}>{on?.problem ?? (on ? when(on.syncedAt) : what)}</T></View>
-        {on ? <Tag title={on.problem ? 'Check' : 'On'} dot={on.problem ? C.oxblood : C.champagne} /> : <Icon name="chevron-right" size={18} color={C.soft} weight={1.5} />}
+        <View style={{ flex: 1 }}><T kind="strong">{name}</T><T kind="small" color={on?.problem ? C.red : C.soft}>{on?.problem ?? (on ? when(on.syncedAt) : what)}</T></View>
+        {on ? <Tag title={on.problem ? 'Check' : 'On'} dot={on.problem ? C.red : C.camel} /> : <Icon name="chevron-right" size={18} color={C.soft} weight={1.5} />}
       </Press>
     );
   };
@@ -71,7 +71,7 @@ function useJob() {
     }
     setBusy(false);
   };
-  return { busy, run, line: note && <T kind="strong" color={note.bad ? C.oxblood : C.ink} accessibilityLiveRegion="polite">{note.text}</T> };
+  return { busy, run, line: note && <T kind="strong" color={note.bad ? C.red : C.ink} accessibilityLiveRegion="polite">{note.text}</T> };
 }
 
 /** The signing certificate of the test builds made by this repository. Google checks it against the app. */
@@ -101,7 +101,7 @@ function ClientId({ value, onChange, api, school }: { value: string; onChange: (
 }
 
 function Connected({ busy, onSync, onLeave }: { busy: boolean; onSync: () => void; onLeave: () => void }) {
-  return <><Button title={busy ? 'Syncing...' : 'Sync now'} icon="refresh-cw" disabled={busy} onPress={onSync} /><Row><TextButton title="Disconnect" color={C.oxblood} disabled={busy} onPress={onLeave} /></Row></>;
+  return <><Button title={busy ? 'Syncing...' : 'Sync now'} icon="refresh-cw" disabled={busy} onPress={onSync} /><Row><TextButton title="Disconnect" color={C.red} disabled={busy} onPress={onLeave} /></Row></>;
 }
 
 function ClassroomForm() {
@@ -164,7 +164,7 @@ function SlackForm() {
       {known.length === 0 && <T kind="small">{list ? 'You have not joined any channels in this workspace.' : 'Reading your channels...'}</T>}
       {line}
       {changed && <Button title={busy ? 'Reading...' : 'Show these channels'} disabled={busy} onPress={() => void run(() => chooseSlackChannels(known.filter((c) => picked.includes(c.id))), 'Up to date.')} />}
-      {changed ? <Row><TextButton title="Disconnect" color={C.oxblood} disabled={busy} onPress={() => void run(disconnectSlack, 'Disconnected.')} /></Row> : <Connected busy={busy} onSync={() => void run(syncSlack, 'Up to date.')} onLeave={() => void run(disconnectSlack, 'Disconnected. The token and its copies are gone from this device.')} />}
+      {changed ? <Row><TextButton title="Disconnect" color={C.red} disabled={busy} onPress={() => void run(disconnectSlack, 'Disconnected.')} /></Row> : <Connected busy={busy} onSync={() => void run(syncSlack, 'Up to date.')} onLeave={() => void run(disconnectSlack, 'Disconnected. The token and its copies are gone from this device.')} />}
     </>
   );
 }

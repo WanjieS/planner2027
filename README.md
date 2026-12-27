@@ -92,4 +92,4 @@ Paste a link on the Opportunities page and choose the day to apply by. The phone
 
 ## Credits
 
-Type is Cormorant Garamond and DM Sans, under the SIL Open Font License. The folder prints are drawn by this repository's own script. Icons are from [Lucide](https://lucide.dev), under the ISC licence.
+Type is Instrument Serif, Pinyon Script, Bebas Neue, Courier Prime and DM Sans, all under the SIL Open Font License. The folder prints are drawn by this repository's own script. Icons are from [Lucide](https://lucide.dev), under the ISC licence.

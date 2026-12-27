@@ -14,8 +14,8 @@ import { askToNotify } from '../platform/notify';
 import { secrets } from '../platform/secrets';
 import { askForSms, smsSupported } from '../platform/sms';
 import { hourName } from '../pillars/Opportunities';
-import { Button, Choice, Field, Row, Rule, T, TextButton, Toggle } from '../ui/kit';
-import { Split } from '../ui/layout';
+import { Button, Choice, Field, Masthead, Row, Rule, T, TextButton, Toggle } from '../ui/kit';
+import { Split, useLayout } from '../ui/layout';
 import { Sheet } from '../ui/Sheet';
 import { C } from '../ui/theme';
 import { Connections } from './Connections';
@@ -27,15 +27,16 @@ const TITLE: Record<Page, string> = { pin: 'Change PIN', backup: 'Back up', rest
 export function SettingsPage() {
   const [page, setPage] = useState<Page | null>(null);
   const home = () => setPage(null);
+  const { tablet, page: wide } = useLayout();
   return (
     <View style={{ paddingTop: 26, gap: 18 }}>
-      <View><T kind="micro">Your planner</T><T kind="display" accessibilityRole="header" style={{ marginTop: 6 }}>Settings</T></View>
+      <View><T kind="micro">Your planner</T><Masthead lead="Settings" size={tablet ? 68 : 48} room={wide} /></View>
       <Home go={setPage} />
       <Sheet open={page !== null} title={page ? TITLE[page] : ''} onClose={home}>
         {page === 'pin' && <ChangePin onDone={home} />}
         {page === 'backup' && <Backup />}
         {page === 'restore' && <Restore />}
-        {page === 'erase' && <><T>This deletes your ledger, tasks, recordings, photos and settings from this phone, signs out of every connected service, and cannot be undone.</T><Button title="Keep my planner" onPress={home} /><Row><TextButton title="Erase it all" color={C.oxblood} onPress={() => void eraseEverything()} /></Row></>}
+        {page === 'erase' && <><T>This deletes your ledger, tasks, recordings, photos and settings from this phone, signs out of every connected service, and cannot be undone.</T><Button title="Keep my planner" onPress={home} /><Row><TextButton title="Erase it all" color={C.red} onPress={() => void eraseEverything()} /></Row></>}
       </Sheet>
     </View>
   );
@@ -139,14 +140,14 @@ function Home({ go }: { go: (p: Page) => void }) {
       <Head>Your data</Head>
       <T kind="small">Everything stays encrypted on this phone. A backup is one file locked with a passphrase you choose. Sign-ins to connected services are never in it.</T>
       {canBackUp ? <Row wrap gap={20}><TextButton title="Back up" onPress={() => go('backup')} /><TextButton title="Restore a backup" onPress={() => go('restore')} /></Row> : <T kind="small">Backups work in the phone app.</T>}
-      <Row><TextButton title="Erase everything" color={C.oxblood} onPress={() => go('erase')} /></Row>
+      <Row><TextButton title="Erase everything" color={C.red} onPress={() => go('erase')} /></Row>
       </>} />
     </>
   );
 }
 
 const list = (v: string) => [...new Set(v.split(',').map((x) => x.trim()).filter(Boolean))].slice(0, 12);
-const Head = ({ children }: { children: string }) => <View style={{ gap: 18, marginTop: 6 }}><Rule /><T kind="title" accessibilityRole="header">{children}</T></View>;
+const Head = ({ children }: { children: string }) => <View style={{ gap: 18, marginTop: 6 }}><Rule /><T kind="head" accessibilityRole="header">{children}</T></View>;
 
 /** Saves when you leave the box. A number outside its range snaps back. */
 function Saved({ label, value, onSave, number, min = 0, max = Infinity }: { label: string; value: string; onSave: (v: string) => void; number?: boolean; min?: number; max?: number }) {

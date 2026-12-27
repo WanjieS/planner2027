@@ -162,7 +162,7 @@ function Week({ period, now }: PageProps) {
           const today = k === dayKey(now);
           return (
             <Press key={k} onPress={() => zoomTo('daily', d)} give={0.99} label={`${weekdayName(d)}, ${ticked} of ${day.length} done. Open day`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
-              <View style={{ width: 48, height: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: today ? C.champagne : C.line, backgroundColor: C.card }}>
+              <View style={{ width: 48, height: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: today ? C.red : C.line, backgroundColor: C.card }}>
                 <T kind="small" color={C.ink} style={{ fontSize: 12, lineHeight: 15 }}>{weekdayName(d).slice(0, 3)}</T>
                 <T kind="strong" style={{ fontFamily: F.serif, fontSize: 21, lineHeight: 25 }}>{d.getDate()}</T>
               </View>
@@ -195,7 +195,7 @@ function Year({ period, now }: PageProps) {
           const done = mine.filter((t) => t.doneAt).length;
           const current = y === now.getFullYear() && m === now.getMonth();
           return (
-            <Press key={m} label={`${monthName(m)}, ${done} of ${mine.length} done. Open month`} onPress={() => zoomTo('monthly', p.start)} style={{ width: '31.5%', minHeight: 88, borderRadius: 14, padding: 12, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: current ? C.champagne : C.line }}>
+            <Press key={m} label={`${monthName(m)}, ${done} of ${mine.length} done. Open month`} onPress={() => zoomTo('monthly', p.start)} style={{ width: '31.5%', minHeight: 88, borderRadius: 14, padding: 12, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: current ? C.red : C.line }}>
               <T kind="small" color={C.ink}>{shortMonth(m)}</T>
               <T kind="title">{mine.length ? `${done}/${mine.length}` : '–'}</T>
             </Press>

@@ -352,7 +352,7 @@ def folder(tex, full=False):
 def icons(im):
     """The leopard folder on ivory: app icon, Android layer, splash and favicon."""
     im = im.crop(im.getbbox())
-    for name, size, share, ground in [('icon', 1024, 0.72, '#F7F3EE'), ('android-icon-foreground', 1024, 0.5, None), ('splash-icon', 1024, 0.96, None), ('favicon', 64, 0.94, None)]:
+    for name, size, share, ground in [('icon', 1024, 0.72, '#F0EBE2'), ('android-icon-foreground', 1024, 0.5, None), ('splash-icon', 1024, 0.96, None), ('favicon', 64, 0.94, None)]:
         w = int(size * share)
         h = w * im.height // im.width
         page = Image.new('RGBA', (size, size), ground or (0, 0, 0, 0))

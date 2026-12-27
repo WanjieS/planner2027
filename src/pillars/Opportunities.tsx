@@ -105,7 +105,7 @@ function AddLink({ now }: { now: Date }) {
           {picking && <DatePick value={day ?? today} onPick={(k) => (setDay(k), setPicking(false))} />}
         </View>
         <Button title={busy ? 'Reading the page...' : 'Save'} disabled={busy || !text.trim()} onPress={() => void add()} />
-        {note && <T kind="small" color={note.bad ? C.oxblood : C.soft} accessibilityLiveRegion="polite">{note.text}</T>}
+        {note && <T kind="small" color={note.bad ? C.red : C.soft} accessibilityLiveRegion="polite">{note.text}</T>}
       </Card>
     </>
   );
@@ -124,10 +124,10 @@ function Todo({ title, list, missed, today }: { title: string; list: Opportunity
       <Heading>{title}</Heading>
       <View style={{ gap: 10 }}>
         {list.map((o) => (
-          <Card key={o.id} pad={16} style={{ borderColor: missed ? C.line : C.champagne, gap: 10 }}>
+          <Card key={o.id} pad={16} style={{ borderColor: missed ? C.line : C.red, gap: 10 }}>
             <Press onPress={() => edit(o)} label={`Edit ${o.title}`} give={0.99}>
               <T kind="strong">{o.title}</T>
-              <T kind="small" color={missed ? C.oxblood : C.soft}>{[KIND[o.kind], where(o), missed && applyBy(o)].filter(Boolean).join(' · ')}</T>
+              <T kind="small" color={missed ? C.red : C.soft}>{[KIND[o.kind], where(o), missed && applyBy(o)].filter(Boolean).join(' · ')}</T>
             </Press>
             <Row gap={10}>
               {o.link ? <Button small title="Open link" onPress={() => open(o.link)} style={{ flex: 1 }} /> : null}
@@ -153,7 +153,7 @@ function OpportunityRow({ o, onOpen }: { o: Opportunity; onOpen: () => void }) {
   return (
     <Press onPress={onOpen} label={`${o.title}, ${where(o)}, ${STAGE[o.stage]}. Open`} give={0.99} style={{ minHeight: 60, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderColor: C.line }}>
       <View style={{ flex: 1 }}><T kind="strong" numberOfLines={2}>{o.title}</T><T kind="small" numberOfLines={2}>{[KIND[o.kind], where(o), applyBy(o)].filter(Boolean).join(' · ')}</T></View>
-      <Tag title={STAGE[o.stage]} dot={o.stage === 'won' ? C.champagne : o.stage === 'saved' ? C.bone : C.oxblood} />
+      <Tag title={STAGE[o.stage]} dot={o.stage === 'won' ? C.camel : o.stage === 'saved' ? C.track : C.red} />
     </Press>
   );
 }
@@ -167,7 +167,7 @@ export function OpportunityCard() {
   const next = all.filter((o) => o.stage !== 'won').sort((a, b) => rank(a) - rank(b) || byDate(a, b)).slice(0, 3);
   return (
     <View style={{ marginTop: 34 }}>
-      <Row between style={{ marginBottom: 8 }}><T kind="title" accessibilityRole="header">Opportunities</T><TextButton title="Add a link" onPress={() => go('opps')} /></Row>
+      <Row between style={{ marginBottom: 8 }}><T kind="head" accessibilityRole="header">Opportunities</T><TextButton title="Add a link" onPress={() => go('opps')} /></Row>
       <Card style={{ paddingBottom: 6 }}>
         <View style={{ flexDirection: 'row', paddingBottom: 12 }}>
           {OPPORTUNITY_STAGES.map((s) => <View key={s} style={{ flex: 1 }}><T kind="display" center style={{ fontSize: 26, lineHeight: 30 }}>{all.filter((o) => o.stage === s).length}</T><T kind="small" center numberOfLines={1} style={{ fontSize: 11.5 }}>{STAGE[s]}</T></View>)}
@@ -207,7 +207,7 @@ function Pipeline({ now, skip }: { now: Date; skip: Set<string> }) {
                     <Press onPress={() => edit(o)} label={`Edit ${o.title}`} give={0.99}>
                       <T kind="strong">{o.title}</T>
                       <T kind="small">{[KIND[o.kind], where(o)].filter(Boolean).join(' · ')}</T>
-                      {applyBy(o) ? <T kind="small" color={dayDiff(now, fromDayKey(o.deadline!)) < 4 ? C.oxblood : C.soft}>{applyBy(o)}</T> : null}
+                      {applyBy(o) ? <T kind="small" color={dayDiff(now, fromDayKey(o.deadline!)) < 4 ? C.red : C.soft}>{applyBy(o)}</T> : null}
                     </Press>
                     <Row wrap gap={20}>
                       {o.link ? <TextButton title="Open link" onPress={() => open(o.link)} /> : null}
@@ -255,7 +255,7 @@ function OpportunityForm({ o, onClose }: { o: Opportunity | null; onClose: () =>
         {picking && <DatePick value={deadline ?? dayKey(new Date())} onPick={(k) => (setDeadline(k), setPicking(false))} />}
       </View>
       <Field label="Link" value={link} onChangeText={setLink} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={1000} />
-      {link.trim() && !url ? <T kind="small" color={C.oxblood}>That does not look like a web address.</T> : null}
+      {link.trim() && !url ? <T kind="small" color={C.red}>That does not look like a web address.</T> : null}
       {url && o?.link ? <Row><TextButton title="Open link" onPress={() => open(url)} /></Row> : null}
       <Field label="Notes" value={notes} onChangeText={setNotes} multiline maxLength={3000} />
       <Button title="Save" disabled={!title.trim() || (!!link.trim() && !url)} onPress={() => void submit()} />

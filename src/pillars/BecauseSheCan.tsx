@@ -62,7 +62,7 @@ function Messages({ period, list, since }: PageProps & { list: SlackMessage[]; s
   return (
     <>
       <Heading action={busy ? 'Reading...' : 'Refresh'} onAction={() => !busy && void sync()}>From Slack</Heading>
-      {s.problem && <T kind="small" color={C.oxblood} style={{ marginBottom: 10 }}>{s.problem}</T>}
+      {s.problem && <T kind="small" color={C.red} style={{ marginBottom: 10 }}>{s.problem}</T>}
       {s.channels.length > 1 && <View style={{ marginBottom: 14 }}>
         <Choice options={['all', ...s.channels.map((c) => c.id)]} labels={Object.fromEntries([['all', 'All'], ...s.channels.map((c) => [c.id, `#${c.name}`])])} value={channel} onChange={setChannel} />
       </View>}
@@ -85,10 +85,10 @@ function Message({ m, fresh }: { m: SlackMessage; fresh: boolean }) {
   const plan = () => openEntry({ title: m.text.split('\n')[0]!.slice(0, 120), notes: `${m.author} in #${m.channelName}\n${m.url}`, type: 'task', date: dayKey(new Date()), pillars: ['bsc'] });
   const long = m.text.length > 260 || m.text.split('\n').length > 5;
   return (
-    <Card pad={16} style={{ borderColor: fresh ? C.champagne : C.line, paddingBottom: 6 }}>
+    <Card pad={16} style={{ borderColor: fresh ? C.red : C.line, paddingBottom: 6 }}>
       <Row between gap={10}>
         <T kind="strong" numberOfLines={1} style={{ flex: 1 }}>{hidden ? 'Hidden' : m.author}</T>
-        {m.mention ? <Tag title="Mentions you" dot={C.oxblood} /> : fresh ? <Tag title="New" dot={C.champagne} /> : null}
+        {m.mention ? <Tag title="Mentions you" dot={C.red} /> : fresh ? <Tag title="New" dot={C.red} /> : null}
       </Row>
       <T kind="small">#{m.channelName} · {dateOf(m.at)}, {clock(m.at)}</T>
       <T numberOfLines={whole ? undefined : 6} style={{ marginTop: 8 }} selectable={whole}>{hidden ? 'This message is covered by privacy masking.' : m.text}</T>

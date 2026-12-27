@@ -196,7 +196,7 @@ function Picnics({ period, now }: PageProps) {
       <Heading>Picnics</Heading>
       <Card style={{ gap: 12 }}>
         <View><T kind="title">{count} of {s.picnicTarget} this semester</T><T kind="small">{sem.label}</T></View>
-        <Steps label="Picnics this semester" value={count} max={s.picnicTarget} color={C.champagne} />
+        <Steps label="Picnics this semester" value={count} max={s.picnicTarget} />
         <Button small tone="light" icon="plus" title="Add a picnic" onPress={() => setAdding(true)} />
       </Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 16, marginTop: shown.length ? 16 : 0 }}>

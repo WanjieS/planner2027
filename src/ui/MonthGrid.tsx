@@ -37,8 +37,8 @@ export function MonthGrid({ month, now, keep = () => true }: { month: Date; now:
               const dots = [...new Set(mine.map(dotOf))].slice(0, 4);
               return (
                 <Press key={k} hitSlop={0} give={1} onPress={() => setPicked(k)} label={`${weekdayName(x)} ${x.getDate()} ${monthName(x.getMonth())}, ${mine.length} ${mine.length === 1 ? 'entry' : 'entries'}`} accessibilityState={{ selected: on }} style={{ flex: 1, minWidth: 0, minHeight: wide ? 92 : 62, padding: 5, borderRightWidth: 1, borderBottomWidth: 1, borderColor: C.cell, backgroundColor: on ? C.canvas : C.card }}>
-                  <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', backgroundColor: k === today ? C.obsidian : 'transparent' }}>
-                    <T maxFontSizeMultiplier={1.1} style={{ fontSize: 13 }} color={k === today ? C.ivory : inside(k) ? C.ink : '#B9ADA0'}>{x.getDate()}</T>
+                  <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', backgroundColor: k === today ? C.wine : 'transparent' }}>
+                    <T maxFontSizeMultiplier={1.1} style={{ fontSize: 13 }} color={k === today ? C.ivory : inside(k) ? C.ink : C.faint}>{x.getDate()}</T>
                   </View>
                   {wide ? <View style={{ gap: 2, marginTop: 3, opacity: inside(k) ? 1 : 0.5 }}>
                     {mine.slice(0, 2).map((e) => <Row key={e.key} gap={4}><View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: dotOf(e) }} /><T kind="small" numberOfLines={1} style={{ flex: 1, fontSize: 10.5, lineHeight: 14 }}>{shownTitle(e, hidden)}</T></Row>)}

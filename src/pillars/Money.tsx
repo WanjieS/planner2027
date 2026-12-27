@@ -69,7 +69,7 @@ export function Money({ period, now }: PageProps) {
       {balance && <T kind="small" style={{ marginBottom: 8 }}>M-Pesa balance {money.fmt(balance.balance!)} at {clock(balance.at)}, {new Date(balance.at).getDate()} {shortMonth(new Date(balance.at).getMonth())}</T>}
       {period.tf !== 'daily' && here.length > 0 && (money.hidden ? <T kind="small">The chart is hidden while privacy masking is on.</T> : (
         <Bars
-          series={[{ name: 'In', color: C.camel }, { name: 'Out', color: C.oxblood }]}
+          series={[{ name: 'In', color: C.camel }, { name: 'Out', color: C.red }]}
           format={money.fmt}
           rows={bucketsOf(period).map((b) => ({
             label: b.label, long: b.long,
@@ -99,8 +99,8 @@ export function Money({ period, now }: PageProps) {
       {limits.length === 0 ? <T kind="small">No limits set.</T> : limits.map((l) => (
         <View key={l.span} style={{ marginBottom: 18, gap: 8 }}>
           <Row between><T kind="strong">{l.span === 'daily' ? 'Today' : 'This week'}</T><T kind="small">{money.fmt(l.spent)} of {money.fmt(l.limit)}</T></Row>
-          <Meter label={`${l.span} treats`} value={l.spent} max={l.limit} color={l.over ? C.oxblood : C.camel} />
-          {l.over && <T kind="small" color={C.oxblood}>Over by {money.fmt(l.spent - l.limit)}</T>}
+          <Meter label={`${l.span} treats`} value={l.spent} max={l.limit} color={l.over ? C.red : C.camel} />
+          {l.over && <T kind="small" color={C.red}>Over by {money.fmt(l.spent - l.limit)}</T>}
         </View>
       ))}
       </>} />

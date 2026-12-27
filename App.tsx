@@ -1,9 +1,11 @@
-import { CormorantGaramond_400Regular } from '@expo-google-fonts/cormorant-garamond/400Regular';
-import { CormorantGaramond_500Medium } from '@expo-google-fonts/cormorant-garamond/500Medium';
-import { CormorantGaramond_500Medium_Italic } from '@expo-google-fonts/cormorant-garamond/500Medium_Italic';
+import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue/400Regular';
+import { CourierPrime_700Bold } from '@expo-google-fonts/courier-prime/700Bold';
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
 import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
+import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif/400Regular';
+import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif/400Regular_Italic';
+import { PinyonScript_400Regular } from '@expo-google-fonts/pinyon-script/400Regular';
 
 import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
@@ -33,7 +35,7 @@ import { C } from './src/ui/theme';
 void SplashScreen.preventAutoHideAsync();
 
 export default function App() {
-  const [fonts, fontError] = useFonts({ CormorantGaramond_400Regular, CormorantGaramond_500Medium, CormorantGaramond_500Medium_Italic, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold });
+  const [fonts, fontError] = useFonts({ BebasNeue_400Regular, CourierPrime_700Bold, InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic, PinyonScript_400Regular, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold });
   const status = useSession((s) => s.status);
   const [away, setAway] = useState(false);
   const pasted = usePastedLink();
@@ -58,7 +60,7 @@ export default function App() {
         <StatusBar style="dark" />
         {status === 'new' ? <ChoosePin /> : status === 'locked' ? <Lock /> : <Shell pasted={pasted.text} onPasteDone={pasted.clear} />}
         <Celebration />
-        {away && <View style={[StyleSheet.absoluteFill, { backgroundColor: C.canvas, alignItems: 'center', justifyContent: 'center' }]}><Icon name="lock" size={30} color={C.champagne} weight={1.3} /></View>}
+        {away && <View style={[StyleSheet.absoluteFill, { backgroundColor: C.canvas, alignItems: 'center', justifyContent: 'center' }]}><Icon name="lock" size={30} color={C.red} weight={1.3} /></View>}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

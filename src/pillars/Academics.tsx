@@ -84,7 +84,7 @@ function Recorder({ onRecorded, onType }: { onRecorded: (r: Recording) => void; 
 function Waveform({ values, progress = 1 }: { values: number[]; progress?: number }) {
   return (
     <Row gap={2} style={{ height: 40 }}>
-      {values.map((v, i) => <View key={i} style={{ flex: 1, height: `${Math.max(8, v * 100)}%`, borderRadius: 3, backgroundColor: i / values.length <= progress ? C.champagne : '#D8CFC3' }} />)}
+      {values.map((v, i) => <View key={i} style={{ flex: 1, height: `${Math.max(8, v * 100)}%`, borderRadius: 3, backgroundColor: i / values.length <= progress ? C.red : C.track }} />)}
     </Row>
   );
 }

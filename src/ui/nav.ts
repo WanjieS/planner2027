@@ -6,18 +6,18 @@ import { type Period, periodOf, shiftPeriod, type Timeframe, TIMEFRAMES } from '
 
 /** The nine folders on the Home Hub. */
 export const FOLDERS = [
-  { id: 'today', name: 'Today', short: 'Today', color: '#C99A62' },
-  { id: 'money', name: 'Financial Liberation', short: 'Financial', color: '#A89E94' },
-  { id: 'ceo', name: 'CEO Era', short: 'CEO Era', color: '#5E1D26' },
-  { id: 'career', name: 'Career', short: 'Career', color: '#1E1916' },
-  { id: 'academics', name: 'Academics', short: 'Academics', color: '#8E4C20' },
-  { id: 'social', name: 'Networking & Social', short: 'Networking', color: '#D3B586' },
-  { id: 'wellness', name: 'Personal Wellness', short: 'Wellness', color: '#6E6359' },
-  { id: 'bsc', name: 'Because She Can', short: 'She Can', color: '#9B5C4D' },
-  { id: 'opps', name: 'Opportunities', short: 'Apply', color: '#C2956B' },
-] as const satisfies readonly { id: 'today' | Pillar; name: string; short: string; color: string }[];
+  { id: 'today', name: 'Today', short: 'Today', lead: 'Today', color: '#B5772E' },
+  { id: 'money', name: 'Financial Liberation', short: 'Financial', lead: 'Financial', script: 'Liberation', color: '#85796E' },
+  { id: 'ceo', name: 'CEO Era', short: 'CEO Era', lead: 'CEO', script: 'Era', color: '#5E1D26' },
+  { id: 'career', name: 'Career', short: 'Career', lead: 'Career', color: '#1E1916' },
+  { id: 'academics', name: 'Academics', short: 'Academics', lead: 'Academics', color: '#8E4C20' },
+  { id: 'social', name: 'Networking & Social', short: 'Networking', lead: 'Networking', script: 'Social', color: '#B08A45' },
+  { id: 'wellness', name: 'Personal Wellness', short: 'Wellness', lead: 'Personal', script: 'Wellness', color: '#6E6359' },
+  { id: 'bsc', name: 'Because She Can', short: 'She Can', lead: 'Because She', script: 'Can', color: '#9B5C4D' },
+  { id: 'opps', name: 'Opportunities', short: 'Apply', lead: 'Opportunities', color: '#A8743F' },
+] as const satisfies readonly { id: 'today' | Pillar; name: string; short: string; /** The page title: capitals, then script. */ lead: string; script?: string; color: string }[];
 export type FolderId = (typeof FOLDERS)[number]['id'];
-export const folder = (id: FolderId) => FOLDERS.find((f) => f.id === id)!;
+export const folder = (id: FolderId): { id: FolderId; name: string; short: string; lead: string; script?: string; color: string } => FOLDERS.find((f) => f.id === id)!;
 export const PILLARS = FOLDERS.filter((f): f is Extract<(typeof FOLDERS)[number], { id: Pillar }> => f.id !== 'today');
 
 export type Route = 'home' | 'calendar' | 'settings' | FolderId;

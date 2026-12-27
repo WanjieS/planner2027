@@ -8,8 +8,8 @@ import { C, EASE } from './theme';
 const ACircle = Animated.createAnimatedComponent(Circle);
 const RING = { duration: 1100, easing: EASE };
 
-/** A fine champagne ring. When it closes, light travels round it once. */
-export function Ring({ pct, size = 118, stroke = 3.5, label, note }: { pct: number; size?: number; stroke?: number; label: string; note: string }) {
+/** A burgundy ring. When it closes, light travels round it once. */
+export function Ring({ pct, size = 118, stroke = 11, label, note }: { pct: number; size?: number; stroke?: number; label: string; note: string }) {
   const r = (size - stroke) / 2 - 2;
   const round = 2 * Math.PI * r;
   const v = useEaseTo(pct / 100, RING);
@@ -31,12 +31,12 @@ export function Ring({ pct, size = 118, stroke = 3.5, label, note }: { pct: numb
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={size} height={size} style={{ position: 'absolute' }}>
           <Circle cx={c} cy={c} r={r} stroke={C.bone} strokeWidth={stroke} fill="none" />
-          {pct > 0 && <ACircle cx={c} cy={c} r={r} stroke={C.champagne} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={round} animatedProps={arc} transform={`rotate(-90 ${c} ${c})`} />}
+          {pct > 0 && <ACircle cx={c} cy={c} r={r} stroke={C.wine} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={round} animatedProps={arc} transform={`rotate(-90 ${c} ${c})`} />}
         </Svg>
         <Animated.View style={[{ position: 'absolute', width: size, height: size }, shimmer]}>
           <Svg width={size} height={size}>
             <Defs><LinearGradient id="light" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor="#FFFFFF" stopOpacity="0" /><Stop offset="1" stopColor="#FFF9EE" stopOpacity="1" /></LinearGradient></Defs>
-            <Circle cx={c} cy={c} r={r} stroke="url(#light)" strokeWidth={stroke + 1.5} fill="none" strokeLinecap="round" strokeDasharray={[round * 0.16, round]} transform={`rotate(-90 ${c} ${c})`} />
+            <Circle cx={c} cy={c} r={r} stroke="url(#light)" strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={[round * 0.16, round]} transform={`rotate(-90 ${c} ${c})`} />
           </Svg>
         </Animated.View>
         <T kind="display" maxFontSizeMultiplier={1.15} style={{ fontSize: size * 0.28, lineHeight: size * 0.34 }}>{pct}%</T>

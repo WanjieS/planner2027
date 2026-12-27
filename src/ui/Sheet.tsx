@@ -28,14 +28,14 @@ function Body({ title, onClose, children, footer }: { title: string; onClose: ()
   // Android cannot blur what lies behind a modal, so the page there is nearly solid instead.
   const frosted = Platform.OS !== 'android';
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: tablet ? 'center' : 'flex-end', backgroundColor: 'rgba(30,25,22,0.28)' }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: tablet ? 'center' : 'flex-end', backgroundColor: 'rgba(40,8,12,0.42)' }}>
       <Pressable accessibilityLabel="Dismiss" onPress={onClose} style={StyleSheet.absoluteFill} />
-      <Animated.View accessibilityViewIsModal style={[{ maxHeight: tablet ? '86%' : '91%', width: '100%', maxWidth: 600, alignSelf: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' }, tablet && { borderRadius: 24 }, a]}>
+      <Animated.View accessibilityViewIsModal style={[{ maxHeight: tablet ? '86%' : '91%', width: '100%', maxWidth: 600, alignSelf: 'center', borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' }, tablet && { borderRadius: 30 }, a]}>
         {frosted && <BlurView intensity={28} tint="light" style={StyleSheet.absoluteFill} />}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: frosted ? 'rgba(247,243,238,0.88)' : 'rgba(247,243,238,0.985)' }]} />
-        {!tablet && <View style={{ width: 34, height: 3, borderRadius: 2, backgroundColor: '#D8CFC3', alignSelf: 'center', marginTop: 9 }} />}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: frosted ? 'rgba(240,235,226,0.98)' : 'rgb(240,235,226)' }]} />
+        {!tablet && <View style={{ width: 34, height: 3, borderRadius: 2, backgroundColor: C.track, alignSelf: 'center', marginTop: 9 }} />}
         <Row between style={{ paddingLeft: GUTTER, paddingRight: 10, paddingTop: tablet ? 16 : 6, paddingBottom: 6 }}>
-          <T kind="title" accessibilityRole="header" numberOfLines={2} style={{ flex: 1, fontSize: 25, lineHeight: 30 }}>{title}</T>
+          <T kind="head" accessibilityRole="header" numberOfLines={2} style={{ flex: 1 }}>{title}</T>
           <IconButton name="x" label="Close" onPress={onClose} />
         </Row>
         <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: GUTTER, paddingTop: 6, paddingBottom: footer ? 16 : 24 + (tablet ? 0 : insets.bottom), gap: 18 }}>

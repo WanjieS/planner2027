@@ -17,13 +17,13 @@ import { Wellness } from '../pillars/Wellness';
 import { openEntry } from '../ui/entryStore';
 import { Flight, printSize, RIBBON } from '../ui/Flight';
 import { Icon, type IconName } from '../ui/Icon';
-import { Card, IconButton, Press, Row, T, TextButton, useEaseTo } from '../ui/kit';
+import { Card, IconButton, Masthead, Press, Row, T, TextButton, useEaseTo } from '../ui/kit';
 import { folder, type FolderId, go, isFolder, type PageProps, type Route, stepPeriod, toTimeframe, toToday, useNav, useNow } from '../ui/nav';
-import { PAGE_WIDTH, RAIL, useLayout } from '../ui/layout';
+import { EDGE, PAGE_WIDTH, RAIL, useLayout } from '../ui/layout';
 import { Page } from '../ui/Page';
 import { PRINT } from '../ui/prints';
 import { Sheet } from '../ui/Sheet';
-import { C, F, GUTTER } from '../ui/theme';
+import { C, GUTTER } from '../ui/theme';
 import { useMoney } from '../ui/useMoney';
 import { Calendar } from './Calendar';
 import { QuickEntry } from './QuickEntry';
@@ -52,9 +52,9 @@ export function Shell({ pasted, onPasteDone }: { pasted: string | null; onPasteD
   }, []);
 
   return (
-    <View style={{ flex: 1, flexDirection: tablet ? 'row' : 'column', backgroundColor: C.canvas }}>
+    <View style={{ flex: 1, flexDirection: tablet ? 'row' : 'column', paddingRight: tablet ? EDGE : 0, backgroundColor: tablet ? C.desk : C.canvas }}>
       {tablet && <Rail route={route} />}
-      <View style={{ flex: 1, minWidth: 0, paddingTop: insets.top, width: '100%', maxWidth: PAGE_WIDTH, marginHorizontal: 'auto' }}>
+      <View style={[{ flex: 1, minWidth: 0, width: '100%', backgroundColor: C.canvas }, tablet ? { maxWidth: PAGE_WIDTH, marginTop: insets.top + EDGE, marginBottom: insets.bottom + EDGE, marginLeft: 'auto', marginRight: 'auto', borderRadius: 30, overflow: 'hidden' } : { paddingTop: insets.top }]}>
         {saveError && <Card style={{ margin: GUTTER }}><T kind="strong">{saveError}</T><TextButton title="OK" onPress={() => useData.setState({ saveError: null })} /></Card>}
         {isFolder(route) ? <Workspace key={route} id={route} now={now} /> : (
           <Page key={route} move={move}>{route === 'home' ? <Home now={now} /> : route === 'calendar' ? <Calendar now={now} /> : <SettingsPage />}</Page>
@@ -83,7 +83,7 @@ function Workspace({ id, now }: { id: FolderId; now: Date }) {
       <View style={{ height: RIBBON, overflow: 'hidden', opacity: landing ? 0 : 1 }}><Image source={PRINT[id].ribbon} accessibilityIgnoresInvertColors style={printSize(page)} resizeMode="cover" /></View>
       <Row between gap={4} style={{ paddingLeft: 10, paddingRight: 10, paddingTop: 8 }}>
         <IconButton name="arrow-left" label="Back to Home Hub" onPress={() => go('home')} />
-        <T kind="title" center accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.15} adjustsFontSizeToFit style={{ flex: 1, fontSize: 24, lineHeight: 30 }}>{folder(id).name}</T>
+        <View style={{ flex: 1 }}><Masthead center lead={folder(id).lead} script={folder(id).script} size={tablet ? 52 : 34} room={page - 130} /></View>
         <IconButton name={s.hideMoney ? 'eye-off' : 'eye'} label={s.hideMoney ? 'Turn privacy masking off' : 'Turn privacy masking on'} onPress={money.toggle} />
       </Row>
       <View style={tablet && { width: 460, maxWidth: '100%', alignSelf: 'center' }}><Timeframes value={period.tf} /></View>
@@ -120,11 +120,11 @@ function Timeframes({ value }: { value: Timeframe }) {
       {TIMEFRAMES.map((tf) => (
         <View key={tf} onLayout={measure(tf)}>
           <Press onPress={() => toTimeframe(tf)} accessibilityRole="tab" accessibilityState={{ selected: tf === value }} label={TIMEFRAME_LABEL[tf]} hitSlop={6} style={{ height: 44, justifyContent: 'center', paddingHorizontal: 2 }}>
-            <T kind="small" numberOfLines={1} maxFontSizeMultiplier={1.1} color={tf === value ? C.ink : C.soft} style={{ fontFamily: tf === value ? F.medium : F.body }}>{TIMEFRAME_LABEL[tf]}</T>
+            <T kind="micro" numberOfLines={1} maxFontSizeMultiplier={1.1} color={tf === value ? C.red : C.soft}>{TIMEFRAME_LABEL[tf]}</T>
           </Press>
         </View>
       ))}
-      <Animated.View style={[{ position: 'absolute', bottom: -1, left: 0, height: 1.5, backgroundColor: C.ink }, marker]} />
+      <Animated.View style={[{ position: 'absolute', bottom: -1, left: 0, height: 2, backgroundColor: C.red }, marker]} />
     </View>
   );
 }
@@ -143,7 +143,7 @@ function quickEntry() {
 }
 
 const QuickAdd = ({ style }: { style?: ViewStyle }) => (
-  <Press onPress={quickEntry} label="Quick entry" style={[{ width: 50, height: 50, borderRadius: 25, backgroundColor: C.obsidian, alignItems: 'center', justifyContent: 'center' }, style]}><Icon name="plus" size={21} color={C.ivory} weight={1.5} /></Press>
+  <Press onPress={quickEntry} label="Quick entry" style={[{ width: 50, height: 50, borderRadius: 25, backgroundColor: C.ivory, alignItems: 'center', justifyContent: 'center' }, style]}><Icon name="plus" size={22} color={C.wine} weight={1.8} /></Press>
 );
 
 /** On a tablet the same tabs run down the left side, where a thumb rests. */
@@ -151,7 +151,7 @@ function Rail({ route }: { route: Route }) {
   const insets = useSafeAreaInsets();
   const { short } = useLayout();
   return (
-    <View accessibilityRole="tablist" style={{ width: RAIL, alignItems: 'center', backgroundColor: C.backdrop, borderRightWidth: 1, borderColor: C.line, paddingTop: insets.top + (short ? 10 : 26), paddingBottom: insets.bottom + 10, gap: short ? 2 : 14 }}>
+    <View accessibilityRole="tablist" style={{ width: RAIL - EDGE * 2, marginHorizontal: EDGE, marginTop: insets.top + EDGE, marginBottom: insets.bottom + EDGE, borderRadius: 30, alignItems: 'center', backgroundColor: C.wine, paddingTop: short ? 10 : 18, paddingBottom: 10, gap: short ? 2 : 14 }}>
       <QuickAdd style={{ marginBottom: short ? 4 : 14 }} />
       {TABS.map((t) => <View key={t.route} style={{ width: 76, height: 58, justifyContent: 'center' }}><Tab {...t} fill={false} on={t.route === tabOf(route)} /></View>)}
     </View>
@@ -161,7 +161,7 @@ function Rail({ route }: { route: Route }) {
 function Bar({ route, bottom }: { route: Route; bottom: number }) {
   const on = tabOf(route);
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.backdrop, borderTopWidth: 1, borderColor: C.line, paddingHorizontal: 8, paddingTop: 7, paddingBottom: Math.max(7, bottom) }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.wine, borderRadius: 34, marginHorizontal: 12, marginTop: 6, marginBottom: Math.max(10, bottom), paddingHorizontal: 10, paddingVertical: 8 }}>
       {TABS.slice(0, 2).map((t) => <Tab key={t.route} {...t} on={t.route === on} />)}
       <QuickAdd style={{ marginHorizontal: 10 }} />
       {TABS.slice(2).map((t) => <Tab key={t.route} {...t} on={t.route === on} />)}
@@ -174,9 +174,9 @@ function Tab({ route, name, icon, on, fill = true }: { route: Route; name: strin
   const dot = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ scaleX: v.value }] }));
   return (
     <Press onPress={() => go(route)} accessibilityRole="tab" accessibilityState={{ selected: on }} label={name} hitSlop={0} style={{ flex: fill ? 1 : undefined, height: 50, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-      <Icon name={icon} size={20} color={on ? C.ink : C.stone} weight={1.5} />
-      <T kind="small" numberOfLines={1} maxFontSizeMultiplier={1} color={on ? C.ink : C.soft} style={{ fontSize: 11, lineHeight: 14 }}>{name}</T>
-      <Animated.View style={[{ position: 'absolute', bottom: -1, width: 16, height: 1.5, backgroundColor: C.champagne }, dot]} />
+      <Icon name={icon} size={20} color={on ? C.ivory : C.tan} weight={on ? 1.9 : 1.5} />
+      <T kind="small" numberOfLines={1} maxFontSizeMultiplier={1} color={on ? C.ivory : C.tan} style={{ fontSize: 11, lineHeight: 14 }}>{name}</T>
+      <Animated.View style={[{ position: 'absolute', bottom: -1, width: 16, height: 2, borderRadius: 1, backgroundColor: C.ivory }, dot]} />
     </Press>
   );
 }

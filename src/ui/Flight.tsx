@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Image } from 'react-native';
 import Animated, { interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { useLayout } from './layout';
+import { EDGE, useLayout } from './layout';
 import { landed, useNav } from './nav';
 import { PRINT } from './prints';
 import { EASE } from './theme';
@@ -21,7 +21,7 @@ export function Flight({ top }: { top: number }) {
 }
 
 function Print({ id, spot, way, top }: NonNullable<ReturnType<typeof useNav.getState>['flight']> & { top: number }) {
-  const { page: w, stage, left } = useLayout();
+  const { page: w, stage, left, tablet } = useLayout();
   const x = left + (stage - w) / 2;
   const open = way === 'open';
   const v = useSharedValue(open ? 0 : 1);
@@ -32,10 +32,10 @@ function Print({ id, spot, way, top }: NonNullable<ReturnType<typeof useNav.getS
   const face = { x: spot.x + spot.w * 0.073, y: spot.y + spot.h * 0.215, w: spot.w * 0.854, h: spot.h * 0.66 };
   const box = useAnimatedStyle(() => ({
     left: interpolate(v.value, [0, 1], [face.x, x]),
-    top: interpolate(v.value, [0, 1], [face.y, top]),
+    top: interpolate(v.value, [0, 1], [face.y, top + (tablet ? EDGE : 0)]),
     width: interpolate(v.value, [0, 1], [face.w, w]),
     height: interpolate(v.value, [0, 1], [face.h, RIBBON]),
-    borderRadius: interpolate(v.value, [0, 1], [12, 0]),
+    borderRadius: interpolate(v.value, [0, 1], [12, tablet ? 10 : 0]),
     opacity: open ? interpolate(v.value, [0, 0.02], [0, 1], 'clamp') : interpolate(v.value, [0, 0.12, 1], [0, 1, 1]),
   }));
   return (

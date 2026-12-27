@@ -35,8 +35,8 @@ export function DatePick({ value, onPick }: { value: string; onPick: (day: strin
             const inside = d.getMonth() === month.getMonth();
             return (
               <Press key={k} hitSlop={0} label={`${weekdayName(d)} ${d.getDate()} ${monthName(d.getMonth())}`} accessibilityState={{ selected: on }} onPress={() => onPick(k)} style={{ flex: 1, height: 42, alignItems: 'center', justifyContent: 'center' }}>
-                <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.obsidian : 'transparent', borderWidth: k === today && !on ? 1 : 0, borderColor: C.champagne }}>
-                  <T color={on ? C.ivory : inside ? C.ink : '#B9ADA0'}>{d.getDate()}</T>
+                <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.wine : 'transparent', borderWidth: k === today && !on ? 1 : 0, borderColor: C.red }}>
+                  <T color={on ? C.ivory : inside ? C.ink : C.faint}>{d.getDate()}</T>
                 </View>
               </Press>
             );

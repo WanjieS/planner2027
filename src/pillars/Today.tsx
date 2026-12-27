@@ -67,7 +67,7 @@ const nextHour = (now: Date | null) => {
   return { start, end: Math.min(1440, start + 60) };
 };
 
-/** Hours down the left, what fills them on the right, and a champagne line for the present moment. */
+/** Hours down the left, what fills them on the right, and a red line for the present moment. */
 function Schedule({ list, now }: { list: Entry[]; now: number | null }) {
   const { hidden } = useMoney();
   const nextUp = now === null ? -1 : list.findIndex((e) => e.start !== undefined && (e.end ?? e.start) > now);
@@ -84,12 +84,12 @@ function Schedule({ list, now }: { list: Entry[]; now: number | null }) {
                 <T kind="small" color={C.ink}>{e.start === undefined ? 'Any time' : timeOf(e.start)}</T>
                 {e.start !== undefined && e.end !== undefined && e.end > e.start && <T kind="small" style={{ fontSize: 12 }}>{timeOf(e.end)}</T>}
               </View>
-              <Card pad={0} style={{ flex: 1, flexDirection: 'row', borderColor: live ? C.champagne : C.line, minHeight: 62 }}>
+              <Card pad={0} style={{ flex: 1, flexDirection: 'row', borderColor: live ? C.red : C.line, minHeight: 62 }}>
                 <View style={{ width: 3, marginVertical: 12, marginLeft: 8, borderRadius: 2, backgroundColor: dotOf(e) }} />
                 <Press onPress={() => openEntryOf(e)} label={`Open ${title}`} give={0.99} style={{ flex: 1, paddingVertical: 12, paddingLeft: 12, justifyContent: 'center', gap: 3 }}>
                   <Struck done={e.tick && e.done}>{title}</Struck>
                   {e.note ? <T kind="small" numberOfLines={3}>{e.note}</T> : null}
-                  <Row wrap gap={6}>{live && <Tag title="Now" dot={C.champagne} />}{e.pillars.slice(0, 2).map((x) => <Tag key={x} title={folder(x).short} dot={folder(x).color} />)}</Row>
+                  <Row wrap gap={6}>{live && <Tag title="Now" dot={C.red} />}{e.pillars.slice(0, 2).map((x) => <Tag key={x} title={folder(x).short} dot={folder(x).color} />)}</Row>
                 </Press>
                 {e.tick && <View style={{ justifyContent: 'center', paddingRight: 6, paddingLeft: 10 }}><Tick on={e.done} label={`${title}, ${e.done ? 'done' : 'not done'}`} onPress={() => void tick(e)} /></View>}
               </Card>
@@ -101,7 +101,7 @@ function Schedule({ list, now }: { list: Entry[]; now: number | null }) {
   );
 }
 
-const Now = ({ at }: { at: number }) => <Row gap={8} style={{ marginBottom: 10 }}><T kind="small" color="#8A6C45" style={{ width: 62 }}>{timeOf(at)}</T><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.champagne }} /><View style={{ flex: 1, height: 1, backgroundColor: C.champagne }} /></Row>;
+const Now = ({ at }: { at: number }) => <Row gap={8} style={{ marginBottom: 10 }}><T kind="small" color={C.red} style={{ width: 62 }}>{timeOf(at)}</T><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.red }} /><View style={{ flex: 1, height: 1, backgroundColor: C.red }} /></Row>;
 
 /** A plain line to type into. It stays open, so several can go in one after another. */
 export function AddLine({ label, date, show, small }: { label: string; date: string; show: Surface[]; small?: boolean }) {
@@ -117,8 +117,8 @@ export function AddLine({ label, date, show, small }: { label: string; date: str
   return (
     <Row gap={4}>
       <TextInput
-        accessibilityLabel={label.replace('+ ', '')} autoFocus value={text} onChangeText={setText} onSubmitEditing={add} submitBehavior="submit" onBlur={add} maxLength={120} returnKeyType="done" placeholder={small ? 'Add' : 'What needs doing?'} placeholderTextColor="#85796E"
-        style={{ flex: 1, width: small ? 100 : undefined, minHeight: 44, fontFamily: F.body, fontSize: small ? 13 : 14, color: C.ink, borderBottomWidth: 1, borderColor: C.champagne, outlineWidth: 0, outlineStyle: 'solid' }}
+        accessibilityLabel={label.replace('+ ', '')} autoFocus value={text} onChangeText={setText} onSubmitEditing={add} submitBehavior="submit" onBlur={add} maxLength={120} returnKeyType="done" placeholder={small ? 'Add' : 'What needs doing?'} placeholderTextColor="#7A6554"
+        style={{ flex: 1, width: small ? 100 : undefined, minHeight: 44, fontFamily: F.body, fontSize: small ? 13 : 14, color: C.ink, borderBottomWidth: 1, borderColor: C.red, outlineWidth: 0, outlineStyle: 'solid' }}
       />
     </Row>
   );
@@ -198,7 +198,7 @@ function Board({ period, now }: PageProps) {
 function Column({ d, width, today, list }: { d: Date; width: number; today: boolean; list: Entry[] }) {
   const { hidden } = useMoney();
   return (
-    <View style={{ width, minHeight: 220, borderWidth: 1, borderColor: today ? C.champagne : C.line, borderRadius: 16, backgroundColor: C.card, padding: 13, paddingBottom: 4 }}>
+    <View style={{ width, minHeight: 220, borderWidth: 1, borderColor: today ? C.red : C.line, borderRadius: 16, backgroundColor: C.card, padding: 13, paddingBottom: 4 }}>
       <Press onPress={() => zoomTo('daily', d)} label={`${weekdayName(d)} ${d.getDate()} ${monthName(d.getMonth())}. Open day`} hitSlop={0} style={{ paddingBottom: 9, borderBottomWidth: 1, borderColor: C.line }}>
         <T kind="micro">{today ? 'Today' : weekdayName(d)}</T>
         <T kind="title">{d.getDate()} {shortMonth(d.getMonth())}</T>
@@ -207,7 +207,7 @@ function Column({ d, width, today, list }: { d: Date; width: number; today: bool
         const title = shownTitle(e, hidden);
         return (
           <Row key={e.key} gap={0} style={{ minHeight: 44, alignItems: 'flex-start', paddingTop: 3 }}>
-            {e.tick ? <View style={{ marginRight: -8 }}><Tick on={e.done} color={e.type === 'deadline' ? C.oxblood : undefined} label={`${title}, ${e.done ? 'done' : 'not done'}`} onPress={() => void tick(e)} /></View> : <View style={{ width: 25, height: 44, justifyContent: 'center' }}><View style={{ width: 7, height: 7, borderRadius: 4, marginLeft: 7, backgroundColor: dotOf(e) }} /></View>}
+            {e.tick ? <View style={{ marginRight: -8 }}><Tick on={e.done} label={`${title}, ${e.done ? 'done' : 'not done'}`} onPress={() => void tick(e)} /></View> : <View style={{ width: 25, height: 44, justifyContent: 'center' }}><View style={{ width: 7, height: 7, borderRadius: 4, marginLeft: 7, backgroundColor: dotOf(e) }} /></View>}
             <Press onPress={() => openEntryOf(e)} label={`Open ${title}`} hitSlop={0} give={0.99} style={{ flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 4 }}>
               <Struck done={e.tick && e.done} style={{ fontSize: 13, lineHeight: 17 }}>{title}</Struck>
               {e.start !== undefined && <T kind="small" style={{ fontSize: 11.5, lineHeight: 15 }}>{timeRange(e.start, e.end)}</T>}
@@ -248,7 +248,7 @@ function Year({ period, now }: PageProps) {
           const g = progressOf(entries.filter((e) => fromDayKey(e.day).getMonth() === m));
           const current = +p.start <= +now && +p.end > +now;
           return (
-            <Press key={m} label={`${monthName(m)}, ${g.done} of ${g.total} done. Open month`} onPress={() => zoomTo('monthly', p.start)} style={{ width: tablet ? '23.8%' : '31.3%', minHeight: 96, borderRadius: 14, padding: 13, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: current ? C.champagne : C.line }}>
+            <Press key={m} label={`${monthName(m)}, ${g.done} of ${g.total} done. Open month`} onPress={() => zoomTo('monthly', p.start)} style={{ width: tablet ? '23.8%' : '31.3%', minHeight: 96, borderRadius: 14, padding: 13, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: current ? C.red : C.line }}>
               <T kind="micro">{shortMonth(m)}</T>
               <View style={{ gap: 7 }}><T kind="title">{g.total ? `${g.done}/${g.total}` : '–'}</T><Meter label={monthName(m)} value={g.done} max={g.total} h={2} /></View>
             </Press>

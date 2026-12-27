@@ -13,7 +13,7 @@ import { openEntry } from './entryStore';
 import { C } from './theme';
 import { useMoney } from './useMoney';
 
-export const dotOf = (e: { pillars: Pillar[] }) => (e.pillars[0] ? folder(e.pillars[0]).color : C.champagne);
+export const dotOf = (e: { pillars: Pillar[] }) => (e.pillars[0] ? folder(e.pillars[0]).color : C.red);
 
 export async function tick(e: Entry) {
   if (!e.done) cue('done');
@@ -40,7 +40,7 @@ export function EntryRow({ e, first, showDay, showPillar = true }: { e: Entry; f
   const sub = [showDay && dayLabel(e.day), timeRange(e.start, e.end), e.note].filter(Boolean).join(' · ');
   return (
     <Row gap={6} style={{ minHeight: 56, paddingVertical: 7, borderTopWidth: first ? 0 : 1, borderColor: C.line }}>
-      {e.tick ? <Tick on={e.done} label={`${title}, ${e.done ? 'done' : 'not done'}`} color={e.type === 'deadline' ? C.oxblood : undefined} onPress={() => void tick(e)} /> : <View style={{ width: 33, alignItems: 'center', paddingRight: 11 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dotOf(e) }} /></View>}
+      {e.tick ? <Tick on={e.done} label={`${title}, ${e.done ? 'done' : 'not done'}`} onPress={() => void tick(e)} /> : <View style={{ width: 33, alignItems: 'center', paddingRight: 11 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dotOf(e) }} /></View>}
       <Press onPress={() => openEntryOf(e)} give={0.99} label={`Open ${title}`} style={{ flex: 1, justifyContent: 'center', minHeight: 42 }}>
         <Struck done={e.tick && e.done}>{title}</Struck>
         {sub ? <T kind="small" numberOfLines={2}>{sub}</T> : null}

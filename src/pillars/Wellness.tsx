@@ -57,7 +57,7 @@ function Day({ period, now }: PageProps) {
               set((d) => ({ meals: [...d.meals, at] }));
               if (w.meals.length === 1) celebrate('Two square meals today');
               else cue('done');
-            }} style={{ flex: 1, minHeight: 100, padding: 12, borderRadius: 14, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: on ? C.champagne : C.line }}>
+            }} style={{ flex: 1, minHeight: 100, padding: 12, borderRadius: 14, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: on ? C.red : C.line }}>
               <Check on={on} />
               <View><T kind="strong" style={{ fontSize: 15 }}>{i < 2 ? `Meal ${i + 1}` : 'Extra'}</T><T kind="small">{on ? clock(w.meals[i]!) : 'Not yet'}</T></View>
             </Press>
@@ -166,7 +166,7 @@ function Span({ period, now }: PageProps) {
       </>} b={<>
       <Heading>Steps</Heading>
       <T kind="strong" style={{ marginBottom: 4 }}>{thousands(per((d) => d.steps ?? 0))} a day</T>
-      <Bars series={[{ name: 'Steps', color: C.oxblood }]} rows={chart((d) => d.steps ?? 0)} format={(x) => `${thousands(x)} steps`} target={{ value: s.stepTarget, label: `${by}Dashed line is ${thousands(s.stepTarget)}` }} />
+      <Bars series={[{ name: 'Steps', color: C.red }]} rows={chart((d) => d.steps ?? 0)} format={(x) => `${thousands(x)} steps`} target={{ value: s.stepTarget, label: `${by}Dashed line is ${thousands(s.stepTarget)}` }} />
       </>} />
     </View>
   );

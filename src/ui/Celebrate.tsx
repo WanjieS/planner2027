@@ -34,7 +34,7 @@ function Note({ text }: { text: string }) {
   const a = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ translateY: still ? 0 : (v.value - 1) * 16 }] }));
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 22, right: 22, top: insets.top + 12, alignItems: 'center' }}>
-      <Animated.View style={[{ backgroundColor: C.obsidian, borderRadius: 26, paddingVertical: 13, paddingHorizontal: 26, maxWidth: 420, borderWidth: 1, borderColor: C.champagne }, a]}>
+      <Animated.View style={[{ backgroundColor: C.wine, borderRadius: 26, paddingVertical: 13, paddingHorizontal: 26, maxWidth: 420, borderWidth: 1, borderColor: C.red }, a]}>
         <T kind="quote" color={C.ivory} center style={{ fontSize: 19, lineHeight: 24 }}>{text}</T>
       </Animated.View>
     </View>

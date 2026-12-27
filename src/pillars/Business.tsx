@@ -45,7 +45,7 @@ function List({ title, rows, now, due }: { title: string; rows: CrmRecord[]; now
           <Press key={r.id} quiet={!r.url} onPress={() => r.url && void Linking.openURL(r.url).catch(() => {})} label={`${name}, ${PROVIDER_NAME[r.provider]}`} give={0.99} style={{ opacity: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
             <View style={{ flex: 1 }}>
               <T kind="strong" numberOfLines={2}>{name}</T>
-              <T kind="small" numberOfLines={1} color={late > 0 ? C.oxblood : C.soft}>{[PROVIDER_NAME[r.provider], hidden ? '' : r.stage, late > 0 ? `${late} ${late === 1 ? 'day' : 'days'} late` : d ? `${d.getDate()} ${shortMonth(d.getMonth())}` : ''].filter(Boolean).join(' · ')}</T>
+              <T kind="small" numberOfLines={1} color={late > 0 ? C.red : C.soft}>{[PROVIDER_NAME[r.provider], hidden ? '' : r.stage, late > 0 ? `${late} ${late === 1 ? 'day' : 'days'} late` : d ? `${d.getDate()} ${shortMonth(d.getMonth())}` : ''].filter(Boolean).join(' · ')}</T>
             </View>
             {r.url ? <Icon name="external-link" size={16} color={C.soft} weight={1.5} /> : null}
           </Press>

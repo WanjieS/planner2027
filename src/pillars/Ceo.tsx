@@ -127,7 +127,7 @@ function IdeaBoard({ idea, onClose }: { idea: Idea; onClose: () => void }) {
           <T kind="strong" style={{ flex: 1 }}>{AXIS[k]}</T>
           <Row gap={4}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <Press key={n} label={`${AXIS[k]}: ${n} of 5`} accessibilityState={{ selected: idea.scores[k] === n }} hitSlop={{ left: 2, right: 2, top: 4, bottom: 4 }} onPress={() => void save('idea', { ...idea, scores: { ...idea.scores, [k]: n } })} style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: n <= idea.scores[k] ? C.obsidian : C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: n <= idea.scores[k] ? C.obsidian : C.card }}>
+              <Press key={n} label={`${AXIS[k]}: ${n} of 5`} accessibilityState={{ selected: idea.scores[k] === n }} hitSlop={{ left: 2, right: 2, top: 4, bottom: 4 }} onPress={() => void save('idea', { ...idea, scores: { ...idea.scores, [k]: n } })} style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: n <= idea.scores[k] ? C.wine : C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: n <= idea.scores[k] ? C.wine : C.card }}>
                 <T kind="small" color={n <= idea.scores[k] ? C.ivory : C.ink}>{n}</T>
               </Press>
             ))}
@@ -180,7 +180,7 @@ function Venture({ idea, period, now, onOpen }: { idea: Idea; period: Period; no
       <Choice options={['period', 'ninety', 'all'] as const} labels={{ period: TIMEFRAME_LABEL[period.tf], ninety: '90 days', all: 'All time' }} value={span} onChange={setSpan} />
       <View style={{ marginTop: 16, marginBottom: 12 }}>
         <T kind="small">Net profit</T>
-        <T kind="display" color={t.net < 0 ? C.oxblood : C.ink} adjustsFontSizeToFit numberOfLines={1} style={fitSize(money.fmt(t.net), 32, 11)}>{money.fmt(t.net)}</T>
+        <T kind="display" color={t.net < 0 ? C.red : C.ink} adjustsFontSizeToFit numberOfLines={1} style={fitSize(money.fmt(t.net), 32, 11)}>{money.fmt(t.net)}</T>
       </View>
       {([['Revenue', t.revenue], ['Stock and materials', -t.direct], ['Gross profit', t.gross], ['Running costs', -t.overhead]] as const).map(([k, n]) => (
         <Row key={k} between style={{ paddingVertical: 9, borderTopWidth: 1, borderColor: C.line }}><T kind={k === 'Gross profit' ? 'strong' : 'body'}>{k}</T><T kind="strong">{money.fmt(n)}</T></Row>
@@ -188,7 +188,7 @@ function Venture({ idea, period, now, onOpen }: { idea: Idea; period: Period; no
       <Row between style={{ paddingVertical: 9, borderTopWidth: 1, borderColor: C.line }}><T>Capital put in, all time</T><T kind="strong">{money.fmt(ever.capital)}</T></Row>
       {bars && !money.hidden && (t.revenue > 0 || t.spent > 0) && (
         <View style={{ marginTop: 10 }}>
-          <Bars series={[{ name: 'Sales', color: C.oxblood }, { name: 'Costs', color: C.camel }]} format={money.fmt} rows={bars.map((b) => {
+          <Bars series={[{ name: 'Sales', color: C.red }, { name: 'Costs', color: C.camel }]} format={money.fmt} rows={bars.map((b) => {
             const x = ventureTotals(idea.id, entries, txs, { tf: 'daily', key: '', start: b.start, end: b.end });
             return { label: b.label, long: b.long, values: [x.revenue, x.spent] };
           })} />

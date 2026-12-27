@@ -7,13 +7,13 @@ import { type Progress, progressOf } from '../lib/agenda';
 import { newId } from '../lib/id';
 import { addDays, dayDiff, monthName, periodOf, startOfDay, weekdayName } from '../lib/time';
 import { cue } from '../platform/feedback';
-import { Card, fitSize, IconButton, Press, Row, T, TextButton, Toggle } from '../ui/kit';
+import { Headline, IconButton, Masthead, Press, Row, T, TextButton, Toggle } from '../ui/kit';
 import { Split, useLayout } from '../ui/layout';
 import { type FolderId, FOLDERS, folder, go } from '../ui/nav';
 import { FOLDER_RATIO, PRINT } from '../ui/prints';
 import { Ring } from '../ui/Ring';
 import { Sheet } from '../ui/Sheet';
-import { C, F } from '../ui/theme';
+import { C, F, GUTTER } from '../ui/theme';
 import { useLearnGlance } from './Academics';
 import { useBscGlance } from './BecauseSheCan';
 import { useCareerGlance } from './Career';
@@ -36,16 +36,16 @@ export function Home({ now }: { now: Date }) {
   }, [entries, now]);
   const todo = useAgenda(today, addDays(today, 1), now).filter((e) => e.on.includes('todo') && e.tick && !e.done).length;
   const active = useAll('opportunity').filter((o) => o.stage !== 'won').length;
-  const hello = s.name ? `Welcome, ${s.name}` : 'Welcome';
+  const { tablet, page } = useLayout();
   return (
     <View>
       <View style={{ paddingTop: 26 }}>
         <T kind="micro">Home Hub</T>
-        <T kind="display" accessibilityRole="header" adjustsFontSizeToFit numberOfLines={1} style={[fitSize(hello, 32, 21), { marginTop: 6 }]}>{hello}</T>
-        <T kind="small" style={{ marginTop: 3 }}>{weekdayName(now)}, {now.getDate()} {monthName(now.getMonth())} {now.getFullYear()}</T>
+        <Masthead lead="Welcome" script={s.name || undefined} size={tablet ? 76 : 52} room={page - GUTTER * 2} />
+        <T kind="micro">{weekdayName(now)}, {now.getDate()} {monthName(now.getMonth())} {now.getFullYear()}</T>
       </View>
 
-      <View style={{ flexDirection: 'row', marginTop: 24, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line, paddingVertical: 14 }}>
+      <View style={{ flexDirection: 'row', marginTop: 20, backgroundColor: C.wine, borderRadius: 28, paddingVertical: 16, paddingHorizontal: 6 }}>
         <Kpi value={`${day.pct}%`} label="of today done" />
         <Kpi value={`${all.pct}%`} label="of this week done" />
         <Kpi value={String(todo)} label="open quick tasks" onPress={() => go('today')} />
@@ -64,8 +64,8 @@ export function Home({ now }: { now: Date }) {
 
 function Kpi({ value, label, onPress, last }: { value: string; label: string; onPress?: () => void; last?: boolean }) {
   const narrow = useWindowDimensions().width < 350;
-  const body = <><T kind="display" center maxFontSizeMultiplier={1.15} style={{ fontSize: 28, lineHeight: 32 }}>{value}</T><T kind="small" center maxFontSizeMultiplier={1.15} style={{ fontSize: narrow ? 10 : 11, lineHeight: 14, letterSpacing: narrow ? -0.4 : -0.1 }}>{label}</T></>;
-  const box = { flex: 1, paddingHorizontal: 2, borderRightWidth: last ? 0 : 1, borderColor: C.line } as const;
+  const body = <><T kind="display" center color={C.ivory} maxFontSizeMultiplier={1.15} style={{ fontSize: 34, lineHeight: 37 }}>{value}</T><T kind="small" center color={C.tan} maxFontSizeMultiplier={1.15} style={{ fontSize: narrow ? 10 : 11, lineHeight: 14, letterSpacing: narrow ? -0.4 : -0.1 }}>{label}</T></>;
+  const box = { flex: 1, paddingHorizontal: 2, borderRightWidth: last ? 0 : 1, borderColor: 'rgba(246,235,217,0.22)' } as const;
   return onPress ? <Press onPress={onPress} label={`${value} ${label}. Open`} style={box}>{body}</Press> : <View accessible accessibilityLabel={`${value} ${label}`} style={box}>{body}</View>;
 }
 
@@ -94,7 +94,7 @@ function Folders({ now }: { now: Date }) {
   };
   return (
     <View style={{ marginTop: 22 }}>
-      <Row between><T kind="title">Your folders</T><TextButton title="Arrange" onPress={() => setArranging(true)} /></Row>
+      <Row between><T kind="head" accessibilityRole="header">Your folders</T><TextButton title="Arrange" onPress={() => setArranging(true)} /></Row>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -8, marginTop: 6, rowGap: folders.small ? 18 : 24 }}>
         {shown.map((id) => <Folder key={id} id={id} line={line[id]} small={folders.small} />)}
       </View>
@@ -111,8 +111,8 @@ function Folder({ id, line, small }: { id: FolderId; line: string; small: boolea
   return (
     <Press onPress={open} label={`${folder(id).name}. ${line}. Open folder`} hitSlop={0} give={0.965} style={{ width: `${100 / across}%`, paddingHorizontal: 6, alignItems: 'center' }}>
       <View ref={box} collapsable={false} style={{ width: '100%', aspectRatio: FOLDER_RATIO }}><Image source={PRINT[id].folder} accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} resizeMode="contain" /></View>
-      <T kind="strong" center numberOfLines={2} style={{ marginTop: small ? 0 : 2, fontSize: small ? 12 : 13.5, lineHeight: small ? 16 : 19 }}>{folder(id).name}</T>
-      {!small && <T kind="small" center numberOfLines={2} style={{ fontSize: 12, lineHeight: 16 }}>{line}</T>}
+      <T kind="title" center numberOfLines={2} style={{ marginTop: small ? 0 : 2, fontSize: small ? 15 : 19, lineHeight: small ? 17 : 22 }}>{folder(id).name}</T>
+      {!small && <T kind="micro" center numberOfLines={2} style={{ textTransform: 'none', letterSpacing: -0.2, fontSize: 11.5 }}>{line}</T>}
     </Press>
   );
 }
@@ -149,6 +149,7 @@ function Arrange() {
 /* ---------- affirmation ---------- */
 
 function Affirmation({ now }: { now: Date }) {
+  const { tablet } = useLayout();
   const lines = affirmations(useAll('affirmation'));
   const [extra, setExtra] = useState(0);
   const [edit, setEdit] = useState<{ id: string | null; text: string } | null>(null);
@@ -170,21 +171,21 @@ function Affirmation({ now }: { now: Date }) {
     await save('affirmation', { id, text: '', createdAt: Date.now(), hidden: true });
   };
   return (
-    <Card fill={C.parchment} pad={24} style={{ marginTop: 34, alignItems: 'center' }}>
-      <T kind="micro">Daily affirmation</T>
+    <View style={{ marginTop: 34, borderTopWidth: 1.5, borderBottomWidth: 1.5, borderColor: C.ink, paddingTop: 14, paddingBottom: 6 }}>
+      <T kind="micro" color={C.red}>Daily affirmation</T>
       {edit ? (
         <TextInput
-          accessibilityLabel="Affirmation" autoFocus multiline value={edit.text} onChangeText={(text) => setEdit({ ...edit, text })} maxLength={160} placeholder="Write your own" placeholderTextColor="#85796E"
-          style={{ alignSelf: 'stretch', fontFamily: F.serifItalic, fontSize: 20, lineHeight: 27, color: C.ink, textAlign: 'center', marginTop: 12, minHeight: 60, borderBottomWidth: 1, borderColor: C.champagne, paddingVertical: 6, outlineWidth: 0, outlineStyle: 'solid' }}
+          accessibilityLabel="Affirmation" autoFocus multiline value={edit.text} onChangeText={(text) => setEdit({ ...edit, text })} maxLength={160} placeholder="Write your own" placeholderTextColor="#7A6554"
+          style={{ alignSelf: 'stretch', fontFamily: F.head, fontSize: 34, lineHeight: 36, color: C.ink, marginTop: 12, minHeight: 60, borderBottomWidth: 1, borderColor: C.red, paddingVertical: 6, outlineWidth: 0, outlineStyle: 'solid' }}
         />
       ) : (
-        <Press onPress={() => setEdit({ id: line.id, text: line.text })} label={`${line.text} Edit`} give={0.99} style={{ marginTop: 12, minHeight: 60, justifyContent: 'center' }}><T kind="quote" center>“{line.text}”</T></Press>
+        <Press onPress={() => setEdit({ id: line.id, text: line.text })} label={`${line.text} Edit`} give={0.99} style={{ marginTop: 12, minHeight: 60, justifyContent: 'center' }}><Headline size={tablet ? 46 : 38}>{line.text}</Headline></Press>
       )}
       <Row gap={24} style={{ marginTop: 8 }}>
         {edit ? <><TextButton title="Save" onPress={() => void keep()} /><TextButton title="Cancel" color={C.soft} onPress={() => setEdit(null)} />{edit.id && lines.length > 1 && <TextButton title="Remove" color={C.soft} onPress={() => void drop(edit.id!)} />}</>
           : <><TextButton title="Another" onPress={() => setExtra((x) => x + 1)} /><TextButton title="Add your own" onPress={() => setEdit({ id: null, text: '' })} /></>}
       </Row>
-    </Card>
+    </View>
   );
 }
 

@@ -23,7 +23,7 @@ export function NeedsAndWants({ now, brief }: { now: Date; brief?: boolean }) {
   const money = useMoney();
   return (
     <View style={{ marginTop: 34 }}>
-      <Row between style={{ marginBottom: 8 }}><T kind="title" accessibilityRole="header">Needs and wants</T>{brief && <TextButton title="Open Financial" onPress={() => go('money')} />}</Row>
+      <Row between style={{ marginBottom: 8 }}><T kind="head" accessibilityRole="header">Needs and wants</T>{brief && <TextButton title="Open Financial" onPress={() => go('money')} />}</Row>
       <Card pad={0} style={{ flexDirection: 'row' }}>
         {KINDS.map((kind) => {
           const mine = list.filter((w) => w.kind === kind);
@@ -50,7 +50,7 @@ function Line({ w, now, onOpen }: { w: Want; now: number; onOpen: () => void }) 
       <View style={{ paddingTop: 2 }}><Check on={!!w.boughtAt} size={17} /></View>
       <View style={{ flex: 1 }}>
         <Struck done={!!w.boughtAt} lines={2} style={{ fontSize: 13, lineHeight: 18 }}>{w.title}</Struck>
-        <T kind="small" style={{ fontSize: 12, lineHeight: 16 }} color={cooling(w, now) && !w.boughtAt ? C.oxblood : C.soft}>{w.boughtAt ? 'Bought' : cooling(w, now) ? `Cooling off, ${coolingLeft(w, now)}` : w.cost ? money.fmt(w.cost) : 'No price yet'}</T>
+        <T kind="small" style={{ fontSize: 12, lineHeight: 16 }} color={cooling(w, now) && !w.boughtAt ? C.red : C.soft}>{w.boughtAt ? 'Bought' : cooling(w, now) ? `Cooling off, ${coolingLeft(w, now)}` : w.cost ? money.fmt(w.cost) : 'No price yet'}</T>
       </View>
     </Press>
   );
@@ -70,7 +70,7 @@ function Add({ kind }: { kind: Want['kind'] }) {
     cue('done');
   };
   if (text === null) return <TextButton title={`+ Add a ${kind}`} onPress={() => setText('')} />;
-  return <TextInput accessibilityLabel={`Add a ${kind}`} autoFocus value={text} onChangeText={setText} onSubmitEditing={add} onBlur={add} placeholder={kind === 'need' ? 'Textbook 1200' : 'Boots 4500'} placeholderTextColor="#85796E" maxLength={100} returnKeyType="done" style={{ fontFamily: F.body, fontSize: 13, color: C.ink, minHeight: 42, borderBottomWidth: 1, borderColor: C.champagne, outlineWidth: 0, outlineStyle: 'solid', width: '100%' }} />;
+  return <TextInput accessibilityLabel={`Add a ${kind}`} autoFocus value={text} onChangeText={setText} onSubmitEditing={add} onBlur={add} placeholder={kind === 'need' ? 'Textbook 1200' : 'Boots 4500'} placeholderTextColor="#7A6554" maxLength={100} returnKeyType="done" style={{ fontFamily: F.body, fontSize: 13, color: C.ink, minHeight: 42, borderBottomWidth: 1, borderColor: C.red, outlineWidth: 0, outlineStyle: 'solid', width: '100%' }} />;
 }
 
 function Detail({ w, now, onClose }: { w: Want; now: Date; onClose: () => void }) {

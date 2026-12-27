@@ -50,19 +50,19 @@ export function CoachCard({ day, week, now }: { day: Progress; week: Progress; n
   };
   const last = saved.filter((c) => c.id < today).sort((a, b) => b.id.localeCompare(a.id))[0];
   return (
-    <Card style={{ marginTop: 34 }}>
-      <Press onPress={() => setOpen(!open)} label={`Life coach. ${view.title}. ${view.line}`} accessibilityState={{ expanded: open }} give={0.995}>
-        <Row between><T kind="micro">Life coach</T><Animated.View style={chevron}><Icon name="chevron-right" size={18} color={C.soft} weight={1.5} /></Animated.View></Row>
-        <T kind="title" style={{ marginTop: 8 }}>{view.title}</T>
-        <T style={{ marginTop: 4, color: C.soft }}>{view.line}</T>
+    <Card pad={0} style={{ marginTop: 34, overflow: 'hidden' }}>
+      <Press onPress={() => setOpen(!open)} label={`Life coach. ${view.title}. ${view.line}`} accessibilityState={{ expanded: open }} give={0.995} style={{ backgroundColor: C.wine, padding: 20 }}>
+        <Row between><T kind="micro" color={C.tan}>Life coach</T><Animated.View style={chevron}><Icon name="chevron-right" size={18} color={C.ivory} weight={1.5} /></Animated.View></Row>
+        <T kind="title" color={C.ivory} style={{ marginTop: 8 }}>{view.title}</T>
+        <T color={C.tan} style={{ marginTop: 4 }}>{view.line}</T>
       </Press>
       {open && (
-        <View style={{ marginTop: 18, paddingTop: 18, borderTopWidth: 1, borderColor: C.line, gap: 14 }}>
+        <View style={{ padding: 20, gap: 14 }}>
           <T kind="quote">{question}</T>
           {mine && text === null ? (
             <>
               <T>{mine.answer}</T>
-              {mine.reply && <View style={{ borderLeftWidth: 1.5, borderColor: C.champagne, paddingLeft: 14 }}><T kind="micro">Claude</T><T style={{ marginTop: 4 }}>{mine.reply}</T></View>}
+              {mine.reply && <View style={{ borderLeftWidth: 1.5, borderColor: C.red, paddingLeft: 14 }}><T kind="micro">Claude</T><T style={{ marginTop: 4 }}>{mine.reply}</T></View>}
               <Row wrap gap={22}><TextButton title="Change my answer" onPress={() => setText(mine.answer)} />{ai && <TextButton title={busy ? 'Claude is thinking...' : mine.reply ? 'Ask again' : 'Ask Claude to reply'} disabled={busy} onPress={() => void ask()} />}</Row>
               {ai ? <T kind="small">Claude sees this answer and how many things you finished, never their names.</T> : <T kind="small">Add a Claude key in Settings to get a written reply.</T>}
             </>
@@ -72,7 +72,7 @@ export function CoachCard({ day, week, now }: { day: Progress; week: Progress; n
               <Button small title="Keep it" onPress={() => void keep()} disabled={!(text ?? '').trim()} />
             </>
           )}
-          {problem && <T kind="strong" color={C.oxblood}>{problem}</T>}
+          {problem && <T kind="strong" color={C.red}>{problem}</T>}
           {last && <View style={{ gap: 2 }}><T kind="micro">Last time</T><T kind="small">{last.answer}</T></View>}
         </View>
       )}

@@ -9,14 +9,17 @@ import { C, EASE, F, QUICK, RADIUS, SLOW } from './theme';
 
 const TYPE = {
   /** The one large figure at the top of a page. */
-  hero: { fontFamily: F.serifLight, fontSize: 46, lineHeight: 52, letterSpacing: -0.9, color: C.ink, fontVariant: ['lining-nums'] },
-  display: { fontFamily: F.serif, fontSize: 31, lineHeight: 36, letterSpacing: -0.6, color: C.ink, fontVariant: ['lining-nums'] },
-  title: { fontFamily: F.serif, fontSize: 22, lineHeight: 27, letterSpacing: -0.3, color: C.ink, fontVariant: ['lining-nums'] },
-  quote: { fontFamily: F.serifItalic, fontSize: 20, lineHeight: 27, letterSpacing: -0.1, color: C.ink },
+  hero: { fontFamily: F.serif, fontSize: 60, lineHeight: 64, letterSpacing: -1.5, color: C.ink, fontVariant: ['lining-nums'] },
+  display: { fontFamily: F.serif, fontSize: 34, lineHeight: 38, letterSpacing: -0.7, color: C.ink, fontVariant: ['lining-nums'] },
+  /** Names of things and figures inside panels. */
+  title: { fontFamily: F.serif, fontSize: 24, lineHeight: 28, letterSpacing: -0.3, color: C.ink, fontVariant: ['lining-nums'] },
+  /** Section headlines. */
+  head: { fontFamily: F.head, fontSize: 29, lineHeight: 32, letterSpacing: 0.1, color: C.ink },
+  quote: { fontFamily: F.serifItalic, fontSize: 21, lineHeight: 27, color: C.ink },
   body: { fontFamily: F.body, fontSize: 14, lineHeight: 21, color: C.ink },
   strong: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, color: C.ink },
   small: { fontFamily: F.body, fontSize: 13, lineHeight: 18, color: C.soft },
-  micro: { fontFamily: F.medium, fontSize: 10.5, lineHeight: 15, letterSpacing: 1.26, textTransform: 'uppercase', color: C.stone },
+  micro: { fontFamily: F.type, fontSize: 11, lineHeight: 15, letterSpacing: 0.2, textTransform: 'uppercase', color: C.stone },
 } satisfies Record<string, TextStyle>;
 
 export function T({ kind = 'body', color, center, style, ...rest }: TextProps & { kind?: keyof typeof TYPE; color?: string; center?: boolean }) {
@@ -39,15 +42,33 @@ export const fitSize = (text: string, size: number, fits: number) => {
   return { fontSize, lineHeight: Math.round(fontSize * 1.15), letterSpacing: fontSize * -0.02 };
 };
 
+/** A page's name, half in tall serif capitals and half in red script. It shrinks to the room it has. */
+export function Masthead({ lead, script, size = 40, room, center, color = C.ink, ink = C.red }: { lead: string; script?: string; size?: number; /** Points across. */ room: number; center?: boolean; color?: string; ink?: string }) {
+  const wide = lead.length * 0.56 + (script ? 0.75 + script.length * 0.58 : 0);
+  const s = Math.min(size, room / wide);
+  return (
+    <Text accessibilityRole="header" accessibilityLabel={script ? `${lead} ${script}` : lead} numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: F.serif, fontSize: s, lineHeight: s * 1.32, letterSpacing: s * -0.025, color, textAlign: center ? 'center' : 'left' }}>
+      {lead.toUpperCase()}{script ? <>/<Text style={{ fontFamily: F.script, fontSize: s * 1.12, letterSpacing: 0, color: ink }}>{script}{'\u00a0'}</Text></> : null}
+    </Text>
+  );
+}
+
+/** A headline whose second half turns red. */
+export function Headline({ children, size = 34, center }: { children: string; size?: number; center?: boolean }) {
+  const words = children.split(' ');
+  const cut = Math.ceil(words.length / 2);
+  return <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.head, fontSize: size, lineHeight: size * 1.02, color: C.ink, textAlign: center ? 'center' : 'left' }}>{words.slice(0, cut).join(' ')} <Text style={{ color: C.red }}>{words.slice(cut).join(' ')}</Text></Text>;
+}
+
 /* ---------- layout ---------- */
 
 export const Row = ({ gap = 8, style, children, wrap, between }: { gap?: number; style?: StyleProp<ViewStyle>; children: ReactNode; wrap?: boolean; between?: boolean }) => (
   <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, wrap && { flexWrap: 'wrap' }, between && { justifyContent: 'space-between' }, style]}>{children}</View>
 );
 
-/** Paper with a hairline edge. */
+/** A cream panel with soft corners. Its edge shows only when it means something. */
 export const Card = ({ fill = C.card, pad = 18, style, children }: { fill?: string; pad?: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) => (
-  <View style={[{ backgroundColor: fill, padding: pad, borderRadius: RADIUS, borderWidth: 1, borderColor: C.line }, style]}>{children}</View>
+  <View style={[{ backgroundColor: fill, padding: pad, borderRadius: RADIUS, borderWidth: 1.5, borderColor: fill === C.parchment ? C.line : fill }, style]}>{children}</View>
 );
 
 export const Rule = ({ style }: { style?: StyleProp<ViewStyle> }) => <View style={[{ height: 1, backgroundColor: C.line }, style]} />;
@@ -57,7 +78,7 @@ export function Hero({ label, value, note, children }: { label: string; value: s
   return (
     <View style={{ paddingTop: 18, paddingBottom: 6 }}>
       <T kind="micro">{label}</T>
-      <T kind="hero" adjustsFontSizeToFit numberOfLines={1} style={[fitSize(value, 46, 13), { marginTop: 4 }]}>{value}</T>
+      <T kind="hero" adjustsFontSizeToFit numberOfLines={1} style={[fitSize(value, 62, 12), { marginTop: 2 }]}>{value}</T>
       {note ? <T kind="small" style={{ marginTop: 2 }}>{note}</T> : null}
       {children ? <View style={{ marginTop: 18, gap: 14, maxWidth: 596 }}>{children}</View> : null}
     </View>
@@ -98,9 +119,9 @@ export function Press({ onPress, label, style, children, quiet, give = 0.98, ...
 }
 
 const TONE = {
-  main: { bg: C.obsidian, fg: C.ivory, edge: C.obsidian },
-  light: { bg: C.card, fg: C.ink, edge: C.line },
-  danger: { bg: C.oxblood, fg: C.ivory, edge: C.oxblood },
+  main: { bg: C.wine, fg: C.ivory, edge: C.wine },
+  light: { bg: C.parchment, fg: C.wine, edge: C.line },
+  danger: { bg: C.red, fg: C.ivory, edge: C.red },
 } as const;
 
 export function Button({ title, label = title, onPress, disabled, tone = 'main', icon, small, style }: { title: string; label?: string; onPress: () => void; disabled?: boolean; tone?: keyof typeof TONE; icon?: IconName; small?: boolean; style?: StyleProp<ViewStyle> }) {
@@ -115,7 +136,7 @@ export function Button({ title, label = title, onPress, disabled, tone = 'main',
 
 export const TextButton = ({ title, onPress, color = C.ink, disabled }: { title: string; onPress: () => void; color?: string; disabled?: boolean }) => (
   <Press onPress={onPress} label={title} disabled={disabled} style={{ minHeight: 44, justifyContent: 'center' }}>
-    <T kind="strong" color={color} style={{ fontSize: 13, textDecorationLine: 'underline', textDecorationColor: C.champagne }}>{title}</T>
+    <T kind="strong" color={color} style={{ fontSize: 13, textDecorationLine: 'underline', textDecorationColor: C.red }}>{title}</T>
   </Press>
 );
 
@@ -126,7 +147,7 @@ export const IconButton = ({ name, label, onPress, color = C.ink, edge, size = 2
 );
 
 export const Chip = ({ title, on, onPress, dot }: { title: string; on?: boolean; onPress?: () => void; dot?: string }) => (
-  <Press onPress={onPress} disabled={!onPress} label={title} accessibilityState={{ selected: !!on }} hitSlop={4} style={{ minHeight: 36, paddingHorizontal: 15, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderColor: on ? C.obsidian : C.line, backgroundColor: on ? C.obsidian : C.card, opacity: 1 }}>
+  <Press onPress={onPress} disabled={!onPress} label={title} accessibilityState={{ selected: !!on }} hitSlop={4} style={{ minHeight: 36, paddingHorizontal: 15, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 7, borderWidth: 1, borderColor: on ? C.wine : C.line, backgroundColor: on ? C.wine : C.parchment, opacity: 1 }}>
     {dot && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot, borderWidth: on ? 1 : 0, borderColor: C.ivory }} />}
     <T kind="small" color={on ? C.ivory : C.ink}>{title}</T>
   </Press>
@@ -151,7 +172,7 @@ export function Choice<V extends string>({ options, value, onChange, labels }: {
 export function Toggle({ title, note, value, onChange }: { title: string; note?: string; value: boolean; onChange: (v: boolean) => void }) {
   const x = useEaseTo(value ? 1 : 0);
   const knob = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * 18 }] }));
-  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(x.value, [0, 1], ['#D8CFC3', C.obsidian]) }));
+  const track = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(x.value, [0, 1], [C.track, C.wine]) }));
   return (
     <Press onPress={() => onChange(!value)} label={title} accessibilityRole="switch" accessibilityState={{ checked: value }} give={0.99} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52, paddingVertical: 6 }}>
       <View style={{ flex: 1, gap: 1 }}>
@@ -172,12 +193,12 @@ export function Field({ label, hint, style, ...rest }: TextInputProps & { label:
       <T kind="micro">{label}</T>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#85796E"
+        placeholderTextColor="#7A6554"
         maxFontSizeMultiplier={1.35}
         {...rest}
         onFocus={(e) => (setFocus(true), rest.onFocus?.(e))}
         onBlur={(e) => (setFocus(false), rest.onBlur?.(e))}
-        style={[{ fontFamily: F.body, fontSize: 15, color: C.ink, minHeight: 48, paddingVertical: 10, paddingHorizontal: 15, backgroundColor: C.parchment, borderWidth: 1, borderColor: focus ? C.champagne : C.line, borderRadius: 14, outlineWidth: 0, outlineStyle: 'solid' }, rest.multiline && { minHeight: 96, textAlignVertical: 'top' }, style]}
+        style={[{ fontFamily: F.body, fontSize: 15, color: C.ink, minHeight: 48, paddingVertical: 10, paddingHorizontal: 15, backgroundColor: C.parchment, borderWidth: 1, borderColor: focus ? C.red : C.line, borderRadius: 14, outlineWidth: 0, outlineStyle: 'solid' }, rest.multiline && { minHeight: 96, textAlignVertical: 'top' }, style]}
       />
       {hint ? <T kind="small">{hint}</T> : null}
     </View>
@@ -185,11 +206,11 @@ export function Field({ label, hint, style, ...rest }: TextInputProps & { label:
 }
 
 /** A fine circle that fills with ink. */
-export function Check({ on, size = 22, color = C.obsidian }: { on: boolean; size?: number; color?: string }) {
+export function Check({ on, size = 22, color = C.wine }: { on: boolean; size?: number; color?: string }) {
   const v = useEaseTo(on ? 1 : 0);
   const fill = useAnimatedStyle(() => ({ opacity: v.value, transform: [{ scale: 0.7 + v.value * 0.3 }] }));
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: on ? color : '#B9ADA0' }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1, borderColor: on ? color : C.faint }}>
       <Animated.View style={[{ position: 'absolute', left: -1, top: -1, width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }, fill]}>
         <Icon name="check" size={size * 0.56} color={C.ivory} weight={2.2} />
       </Animated.View>
@@ -213,7 +234,7 @@ export const Tick = ({ on, label, onPress, color }: { on: boolean; label: string
 export function Item({ icon, title, note, right, onPress, label, first }: { icon?: IconName; title: string; note?: string; right?: ReactNode; onPress?: () => void; label?: string; first?: boolean }) {
   const body = (
     <>
-      {icon && <View style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={17} color={C.soft} weight={1.5} /></View>}
+      {icon && <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.wine, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={17} color={C.ivory} weight={1.5} /></View>}
       <View style={{ flex: 1, gap: 1 }}>
         <T kind="strong" numberOfLines={2}>{title}</T>
         {note ? <T kind="small" numberOfLines={2}>{note}</T> : null}
@@ -231,7 +252,7 @@ export function Item({ icon, title, note, right, onPress, label, first }: { icon
 /* ---------- reading aids ---------- */
 
 /** A plain bar. Always paired with the numbers in words. */
-export function Meter({ value, max, color = C.champagne, track = C.bone, label, h = 4 }: { value: number; max: number; color?: string; track?: string; label: string; h?: number }) {
+export function Meter({ value, max, color = C.wine, track = C.bone, label, h = 10 }: { value: number; max: number; color?: string; track?: string; label: string; h?: number }) {
   const pct = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
   const w = useEaseTo(pct, SLOW);
   const a = useAnimatedStyle(() => ({ width: `${Math.max(0, Math.min(1, w.value)) * 100}%` }));
@@ -243,7 +264,7 @@ export function Meter({ value, max, color = C.champagne, track = C.bone, label, 
 }
 
 /** Progress in whole steps, such as five tasks or eight glasses. */
-export const Steps = ({ value, max, color = C.champagne, track = C.bone, label, h = 4 }: { value: number; max: number; color?: string; track?: string; label: string; h?: number }) => (
+export const Steps = ({ value, max, color = C.wine, track = C.bone, label, h = 10 }: { value: number; max: number; color?: string; track?: string; label: string; h?: number }) => (
   <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max, now: Math.min(max, value) }} style={{ flexDirection: 'row', gap: 5 }}>
     {Array.from({ length: max }, (_, i) => (
       <View key={i} style={{ flex: 1, height: h, borderRadius: h / 2, backgroundColor: track, overflow: 'hidden' }}>
@@ -255,7 +276,7 @@ export const Steps = ({ value, max, color = C.champagne, track = C.bone, label, 
 
 export const Empty = ({ title, body }: { title: string; body: string }) => (
   <Card fill={C.parchment} pad={20} style={{ gap: 2 }}>
-    <T kind="title" style={{ fontSize: 20 }}>{title}</T>
+    <T kind="title">{title}</T>
     <T kind="small">{body}</T>
   </Card>
 );
@@ -263,7 +284,7 @@ export const Empty = ({ title, body }: { title: string; body: string }) => (
 export function Heading({ children, action, onAction }: { children: string; action?: string; onAction?: () => void }) {
   return (
     <Row between gap={12} style={{ marginTop: 30, marginBottom: 8, minHeight: 44 }}>
-      <T kind="title" accessibilityRole="header" style={{ flex: 1 }}>{children}</T>
+      <T kind="head" accessibilityRole="header" style={{ flex: 1 }}>{children}</T>
       {action && onAction ? <TextButton title={action} onPress={onAction} /> : null}
     </Row>
   );

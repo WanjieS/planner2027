@@ -55,7 +55,7 @@ function Form({ draft }: { draft: Partial<Item> }) {
   return (
     <Sheet open title={old ? 'Edit entry' : 'Quick entry'} onClose={closeEntry} footer={<Button title="Save" disabled={!title.trim() || nowhere} onPress={() => void submit()} />}>
       <TextInput
-        accessibilityLabel="Title" value={title} onChangeText={setTitle} placeholder="What is it?" placeholderTextColor="#85796E" autoFocus={!old} maxLength={120} returnKeyType="done"
+        accessibilityLabel="Title" value={title} onChangeText={setTitle} placeholder="What is it?" placeholderTextColor="#7A6554" autoFocus={!old} maxLength={120} returnKeyType="done"
         style={{ fontFamily: F.serif, fontSize: 26, color: C.ink, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.line, outlineWidth: 0, outlineStyle: 'solid' }}
       />
       <Choice options={['task', 'block', 'event', 'deadline'] as const} labels={TYPES} value={type} onChange={pickType} />
@@ -81,7 +81,7 @@ function Form({ draft }: { draft: Partial<Item> }) {
           {SURFACES.map((x) => <Box key={x} title={PLACES[x]} on={show.includes(x)} onPress={() => (setTouched(true), setShow((v) => flip(v, x)))} />)}
           {PILLARS.map((p) => <Box key={p.id} title={p.name} dot={p.color} on={pillars.includes(p.id)} onPress={() => setPillars((v) => flip(v, p.id))} />)}
         </View>
-        {nowhere && <T kind="small" color={C.oxblood}>Choose at least one place, so you can find it again.</T>}
+        {nowhere && <T kind="small" color={C.red}>Choose at least one place, so you can find it again.</T>}
       </View>
       {s.calendar.on && s.calendar.push && type !== 'task' && type !== 'deadline' && start !== undefined && <T kind="small">This is also sent to your Google Calendar.</T>}
       {old && <DeleteButton title="Delete entry" onDelete={() => void deleteItem(old).then(closeEntry)} />}
@@ -90,7 +90,7 @@ function Form({ draft }: { draft: Partial<Item> }) {
 }
 
 const Pill = ({ icon, title, label, on, onPress }: { icon?: IconName; title: string; label: string; on: boolean; onPress: () => void }) => (
-  <Press onPress={onPress} label={`${label}, ${title}`} accessibilityState={{ expanded: on }} style={{ minHeight: 40, paddingHorizontal: 15, borderRadius: 20, borderWidth: 1, borderColor: on ? C.champagne : C.line, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+  <Press onPress={onPress} label={`${label}, ${title}`} accessibilityState={{ expanded: on }} style={{ minHeight: 40, paddingHorizontal: 15, borderRadius: 20, borderWidth: 1, borderColor: on ? C.red : C.line, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
     {icon && <Icon name={icon} size={15} color={C.soft} weight={1.5} />}
     <T kind="strong" style={{ fontSize: 13 }}>{title}</T>
   </Press>
@@ -98,7 +98,7 @@ const Pill = ({ icon, title, label, on, onPress }: { icon?: IconName; title: str
 
 const Box = ({ title, on, onPress, dot }: { title: string; on: boolean; onPress: () => void; dot?: string }) => (
   <Press onPress={onPress} label={title} accessibilityRole="checkbox" accessibilityState={{ checked: on }} hitSlop={0} give={0.99} style={{ width: '46%', flexGrow: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-    <View style={{ width: 19, height: 19, borderRadius: 6, borderWidth: 1, borderColor: on ? C.obsidian : '#B9ADA0', backgroundColor: on ? C.obsidian : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="check" size={12} color={C.ivory} weight={2.4} />}</View>
+    <View style={{ width: 19, height: 19, borderRadius: 6, borderWidth: 1, borderColor: on ? C.wine : C.faint, backgroundColor: on ? C.wine : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="check" size={12} color={C.ivory} weight={2.4} />}</View>
     <T kind="small" color={C.ink} numberOfLines={2} style={{ flex: 1 }}>{title}</T>
     {dot && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot }} />}
   </Press>

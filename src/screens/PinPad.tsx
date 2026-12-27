@@ -53,10 +53,10 @@ export function PinPad({ title, note, onFull, wait = 0 }: { title: string; note?
   const message = left > 0 ? `Too many tries. Wait ${left > 90_000 ? `${Math.ceil(left / 60_000)} minutes` : `${Math.ceil(left / 1000)} seconds`}.` : busy ? 'One moment...' : (error ?? note ?? ' ');
   return (
     <View style={{ alignItems: 'center', gap: 16, width: '100%', maxWidth: 340, alignSelf: 'center' }}>
-      <T kind="display" center style={{ fontSize: 33, lineHeight: 39 }}>{title}</T>
+      <T kind="head" center>{title}</T>
       <T kind="small" center accessibilityLiveRegion="polite" style={{ minHeight: 38, marginTop: -8 }}>{message}</T>
       <Animated.View accessible accessibilityLabel={`${pin.length} of 6 digits entered`} style={[{ flexDirection: 'row', gap: 18, marginBottom: 18 }, shake]}>
-        {Array.from({ length: 6 }, (_, i) => <View key={i} style={{ width: 11, height: 11, borderRadius: 6, borderWidth: 1, borderColor: i < pin.length ? C.obsidian : C.stone, backgroundColor: i < pin.length ? C.obsidian : 'transparent' }} />)}
+        {Array.from({ length: 6 }, (_, i) => <View key={i} style={{ width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: i < pin.length ? C.wine : C.stone, backgroundColor: i < pin.length ? C.wine : 'transparent' }} />)}
       </Animated.View>
       <View style={{ gap: 14 }}>
         {[['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['', '0', 'back']].map((r, i) => (
@@ -73,18 +73,18 @@ export function PinPad({ title, note, onFull, wait = 0 }: { title: string; note?
 
 const KEY = 74;
 
-/** A hairline circle that warms to champagne under the finger. */
+/** A cream circle that deepens under the finger. */
 function Key({ d, disabled, onPress }: { d: string; disabled: boolean; onPress: () => void }) {
   const v = useSharedValue(0);
   const back = d === 'back';
-  const glow = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(v.value, [0, 1], ['rgba(197,167,127,0)', 'rgba(197,167,127,0.38)']), borderColor: interpolateColor(v.value, [0, 1], [back ? 'rgba(231,223,213,0)' : '#D8CFC3', C.champagne]) }));
+  const glow = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(v.value, [0, 1], [back ? 'rgba(228,212,186,0)' : C.card, C.tan]), borderColor: interpolateColor(v.value, [0, 1], [back ? 'rgba(228,212,186,0)' : C.card, C.red]) }));
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={back ? 'Delete digit' : d} disabled={disabled} style={disabled ? { opacity: 0.45 } : null}
       onPressIn={() => (v.value = withTiming(1, { duration: 90 }))} onPressOut={() => (v.value = withTiming(0, QUICK))} onPress={() => (cue('tap'), onPress())}
     >
       <Animated.View style={[{ width: KEY, height: KEY, borderRadius: KEY / 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }, glow]}>
-        {back ? <Icon name="delete" size={22} color={C.soft} weight={1.4} /> : <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.serif, fontSize: 30, lineHeight: 36, color: C.ink, fontVariant: ['lining-nums'] }}>{d}</Text>}
+        {back ? <Icon name="delete" size={22} color={C.soft} weight={1.4} /> : <Text maxFontSizeMultiplier={1.2} style={{ fontFamily: F.serif, fontSize: 34, lineHeight: 40, color: C.ink, fontVariant: ['lining-nums'] }}>{d}</Text>}
       </Animated.View>
     </Pressable>
   );

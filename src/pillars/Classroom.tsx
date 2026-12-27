@@ -40,7 +40,7 @@ export function ClassroomWork({ now }: { now: Date }) {
   return (
     <>
       <Heading action={busy ? 'Reading...' : 'Refresh'} onAction={() => !busy && void sync()}>Google Classroom</Heading>
-      {s.problem && <T kind="small" color={C.oxblood}>{s.problem}</T>}
+      {s.problem && <T kind="small" color={C.red}>{s.problem}</T>}
       {open.length === 0 && <T kind="small">Nothing left to hand in.</T>}
       <Group title="Not handed in" rows={late} now={now} late />
       <Group title="Coming up" rows={all ? next : next.slice(0, 5)} now={now} />
@@ -57,7 +57,7 @@ function Group({ title, rows, now, late }: { title: string; rows: Classwork[]; n
       <T kind="micro" style={{ marginBottom: 2 }}>{title}</T>
       {rows.map((w, i) => (
         <Press key={w.id} quiet={!w.url} onPress={() => w.url && void Linking.openURL(w.url).catch(() => {})} label={`${w.title}, ${w.course}, ${dueLine(w, now)}${w.url ? '. Open in Classroom' : ''}`} give={0.99} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
-          <View style={{ flex: 1 }}><T kind="strong" numberOfLines={2}>{w.title}</T><T kind="small" numberOfLines={2} color={late ? C.oxblood : C.soft}>{w.course} · {dueLine(w, now)}</T></View>
+          <View style={{ flex: 1 }}><T kind="strong" numberOfLines={2}>{w.title}</T><T kind="small" numberOfLines={2} color={late ? C.red : C.soft}>{w.course} · {dueLine(w, now)}</T></View>
           {w.url && <Icon name="external-link" size={16} color={C.soft} weight={1.5} />}
         </Press>
       ))}
