@@ -1,0 +1,4 @@
+{
+  "platforms": ["android"],
+  "android": { "modules": ["ke.bloom.google.BloomGoogleModule"] }
+}

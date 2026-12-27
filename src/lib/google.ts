@@ -2,8 +2,8 @@ import type { CrmRecord, GEvent, Item } from '../data/types';
 import { addDays, dayKey, fromDayKey, startOfDay } from './time';
 
 /**
- * Talks to Google Calendar, Drive, Gmail and Classroom. Sign-in is OAuth 2.0 with PKCE, so there is no client
- * secret and no server in between. `http` is passed in, which lets the tests stand in for Google.
+ * Talks to Google Calendar, Drive, Gmail and Classroom. iPhone signs in with OAuth 2.0 and PKCE, and Android
+ * with Google Play services, so there is no client secret and no server in between. `http` is passed in, which lets the tests stand in for Google.
  */
 export type Http = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
@@ -24,9 +24,9 @@ const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const CLIENT_ID = /^(\d+-[a-z0-9]+)\.apps\.googleusercontent\.com$/;
 export const validClientId = (id: string) => CLIENT_ID.test(id.trim());
 
-/** Android signs in through the package name, iPhone through the client ID written backwards. */
-export const redirectFor = (clientId: string, os: string, packageName: string) =>
-  os === 'android' ? `${packageName}:/oauth2redirect` : `com.googleusercontent.apps.${CLIENT_ID.exec(clientId)?.[1] ?? ''}:/oauth2redirect`;
+/** Where Google returns to on iPhone: the client ID written backwards. */
+export const redirectFor = (clientId: string) =>
+  `com.googleusercontent.apps.${CLIENT_ID.exec(clientId)?.[1] ?? ''}:/oauth2redirect`;
 
 export function authUrl(o: { clientId: string; redirect: string; scopes: string[]; challenge: string; state: string }): string {
   const q = { client_id: o.clientId, redirect_uri: o.redirect, response_type: 'code', scope: o.scopes.join(' '), code_challenge: o.challenge, code_challenge_method: 'S256', state: o.state, access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true' };
@@ -48,6 +48,17 @@ export class GoogleError extends Error {
   constructor(message: string, readonly signIn = false) {
     super(message);
   }
+}
+
+/** Says what to do about a refusal from Google Play services on Android. */
+export function playProblem(code: string, detail = ''): GoogleError {
+  // A wrong setup can also arrive under another code, so it is looked for first.
+  if (/DEVELOPER_ERROR/.test(code) || /UNREGISTERED|developer console/i.test(detail)) return new GoogleError('Google does not recognise this app yet. Check that your Google Cloud project has an Android client with the package name and SHA-1 shown here. A new one can take a few minutes to work.');
+  if (/CANCEL/.test(code)) return new GoogleError('Google sign-in was closed before it finished.');
+  if (/NETWORK|TIMEOUT/.test(code)) return new GoogleError('Google could not be reached. Check your connection and try again.');
+  if (/API_NOT_CONNECTED|API_UNAVAILABLE|SERVICE/.test(code)) return new GoogleError('This device needs Google Play services, up to date, to sign in to Google.');
+  if (/SIGN_IN_REQUIRED|INVALID_ACCOUNT/.test(code)) return new GoogleError('Google needs you to sign in again. Disconnect, then connect again.', true);
+  return new GoogleError(`Google sign-in did not work${code ? ` (${code})` : ''}. Please try again.`);
 }
 
 export type Tokens = { access: string; expiresAt: number; refresh?: string; scopes: string[] };

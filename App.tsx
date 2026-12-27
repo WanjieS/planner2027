@@ -42,7 +42,6 @@ export default function App() {
   const ready = (fonts || !!fontError) && status !== 'starting';
 
   useEffect(() => {
-    void guardScreen().catch(() => {});
     // The browser has nothing to protect, so it opens on sample data. Phones start at the PIN.
     void (Platform.OS === 'web' ? openPreview() : startSession());
   }, []);
@@ -50,6 +49,10 @@ export default function App() {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
   useAutoLock(setAway);
+  const { screenshots } = useSettings();
+  // Even when screenshots are allowed, the PIN screen and the app switcher stay covered.
+  const block = !(screenshots && status === 'open' && !away);
+  useEffect(() => void guardScreen(block).catch(() => {}), [block]);
   useWhileOpen(status === 'open');
   useReminderTap(status === 'open');
 

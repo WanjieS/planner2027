@@ -2,7 +2,7 @@
   "expo": {
     "name": "Bloom 2027",
     "slug": "bloom-2027",
-    "scheme": ["bloom", "ke.bloom.planner"],
+    "scheme": "bloom",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
