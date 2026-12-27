@@ -8,16 +8,18 @@ import { newId } from '../lib/id';
 import { addDays, dayDiff, monthName, periodOf, startOfDay, weekdayName } from '../lib/time';
 import { cue } from '../platform/feedback';
 import { Card, fitSize, IconButton, Press, Row, T, TextButton, Toggle } from '../ui/kit';
+import { Split, useLayout } from '../ui/layout';
 import { type FolderId, FOLDERS, folder, go } from '../ui/nav';
 import { FOLDER_RATIO, PRINT } from '../ui/prints';
 import { Ring } from '../ui/Ring';
 import { Sheet } from '../ui/Sheet';
 import { C, F } from '../ui/theme';
 import { useLearnGlance } from './Academics';
+import { useBscGlance } from './BecauseSheCan';
 import { useCareerGlance } from './Career';
 import { useCeoGlance } from './Ceo';
 import { CoachCard } from './Coach';
-import { ContentCard, OpportunityCard } from './Content';
+import { OpportunityCard } from './Opportunities';
 import { useMoneyGlance } from './Money';
 import { NeedsAndWants } from './Needs';
 import { useSocialGlance } from './Social';
@@ -47,16 +49,14 @@ export function Home({ now }: { now: Date }) {
         <Kpi value={`${day.pct}%`} label="of today done" />
         <Kpi value={`${all.pct}%`} label="of this week done" />
         <Kpi value={String(todo)} label="open quick tasks" onPress={() => go('today')} />
-        <Kpi value={String(active)} label="active opportunities" onPress={() => go('content')} last />
+        <Kpi value={String(active)} label="active opportunities" onPress={() => go('opps')} last />
       </View>
 
       <Folders now={now} />
-      <Affirmation now={now} />
-      <Rings day={day} week={all} />
-      <CoachCard day={day} week={all} now={now} />
-      <NeedsAndWants now={now} brief />
-      <ContentCard now={now} />
-      <OpportunityCard />
+      <Split
+        a={<><Affirmation now={now} /><Rings day={day} week={all} /><CoachCard day={day} week={all} now={now} /></>}
+        b={<><NeedsAndWants now={now} brief /><OpportunityCard /></>}
+      />
       {Platform.OS === 'web' && <T kind="small" center style={{ marginTop: 28 }}>This browser preview uses sample data and saves nothing.</T>}
     </View>
   );
@@ -84,10 +84,13 @@ function Folders({ now }: { now: Date }) {
   const [arranging, setArranging] = useState(false);
   const p = { period: periodOf('daily', now), now };
   const [money, ceo, career, learn, social, well] = [useMoneyGlance(p), useCeoGlance(), useCareerGlance(p), useLearnGlance(p), useSocialGlance(p), useWellGlance(p)];
-  const drafts = useAll('content').filter((c) => c.stage !== 'published').length;
+  const bsc = useBscGlance();
+  const today = periodOf('daily', now).key;
+  const apply = useAll('opportunity').filter((o) => o.stage === 'saved');
+  const due = apply.filter((o) => o.deadline === today).length;
   const line: Record<FolderId, string> = {
     today: 'Schedule and to-dos', money: `${money.big} ${money.small.split(',')[0]} today`, ceo: `${ceo.big} ${ceo.small}`, career: `${career.big} ${career.small}`, academics: `${learn.big} ${learn.small}`,
-    social: `${social.big} ${social.small}`, wellness: `${well.big} ${well.small}`, content: `${drafts} in the works`,
+    social: `${social.big} ${social.small}`, wellness: `${well.big} ${well.small}`, bsc, opps: due ? `${due} to apply to today` : `${apply.length} saved to apply to`,
   };
   return (
     <View style={{ marginTop: 22 }}>
@@ -102,9 +105,11 @@ function Folders({ now }: { now: Date }) {
 
 function Folder({ id, line, small }: { id: FolderId; line: string; small: boolean }) {
   const box = useRef<ComponentRef<typeof View>>(null);
+  const { tablet, broad } = useLayout();
+  const across = (broad ? 5 : tablet ? 3 : 2) + (small ? 1 : 0);
   const open = () => box.current ? box.current.measureInWindow((x, y, w, h) => go(id, w ? { x, y, w, h } : null)) : go(id);
   return (
-    <Press onPress={open} label={`${folder(id).name}. ${line}. Open folder`} hitSlop={0} give={0.965} style={{ width: small ? '33.333%' : '50%', paddingHorizontal: 6, alignItems: 'center' }}>
+    <Press onPress={open} label={`${folder(id).name}. ${line}. Open folder`} hitSlop={0} give={0.965} style={{ width: `${100 / across}%`, paddingHorizontal: 6, alignItems: 'center' }}>
       <View ref={box} collapsable={false} style={{ width: '100%', aspectRatio: FOLDER_RATIO }}><Image source={PRINT[id].folder} accessibilityIgnoresInvertColors style={{ width: '100%', height: '100%' }} resizeMode="contain" /></View>
       <T kind="strong" center numberOfLines={2} style={{ marginTop: small ? 0 : 2, fontSize: small ? 12 : 13.5, lineHeight: small ? 16 : 19 }}>{folder(id).name}</T>
       {!small && <T kind="small" center numberOfLines={2} style={{ fontSize: 12, lineHeight: 16 }}>{line}</T>}
@@ -122,7 +127,7 @@ function Arrange() {
   };
   return (
     <>
-      <Toggle title="Smaller folders" note="Three across instead of two." value={folders.small} onChange={(small) => set({ small })} />
+      <Toggle title="Smaller folders" note="One more in each row." value={folders.small} onChange={(small) => set({ small })} />
       <View>
         {order.map((id, i) => {
           const off = folders.hidden.includes(id);

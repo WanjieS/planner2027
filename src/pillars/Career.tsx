@@ -8,7 +8,8 @@ import { dayKey, daysIn, fromDayKey, monthName, periodOf, shiftPeriod, shortMont
 import { cue } from '../platform/feedback';
 import { celebrate } from '../ui/Celebrate';
 import { Planned } from '../ui/Entries';
-import { OpportunityCard } from './Content';
+import { OpportunityCard } from './Opportunities';
+import { Split } from '../ui/layout';
 import { Button, Check, Empty, Field, Heading, Hero, Meter, Press, Row, Steps, Struck, T, TextButton, Tick, Toggle } from '../ui/kit';
 import { type PageProps, zoomTo } from '../ui/nav';
 import { Icon } from '../ui/Icon';
@@ -25,9 +26,8 @@ const WORDS: Record<Horizon, { title: string; ask: string; empty: string; from: 
 export function Career({ period, now }: PageProps) {
   return (
     <View>
-      {period.tf === 'weekly' ? <Week period={period} now={now} /> : period.tf === 'yearly' ? <Year period={period} now={now} /> : <Board horizon={period.tf} due={period.key} now={now} />}
-      <Planned pillar="career" period={period} now={now} />
-      <OpportunityCard />
+      <Split weight={1.2} a={period.tf === 'weekly' ? <Week period={period} now={now} /> : period.tf === 'yearly' ? <Year period={period} now={now} /> : <Board horizon={period.tf} due={period.key} now={now} />}
+        b={<><Planned pillar="career" period={period} now={now} /><OpportunityCard /></>} />
     </View>
   );
 }

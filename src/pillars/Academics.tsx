@@ -14,9 +14,11 @@ import { canRecord, type Recording, useRecorder } from '../platform/recorder';
 import { celebrate } from '../ui/Celebrate';
 import { Planned } from '../ui/Entries';
 import { Button, Card, Choice, DeleteButton, Empty, Field, Heading, Hero, Item, Row, T, Tag } from '../ui/kit';
+import { Split } from '../ui/layout';
 import type { PageProps } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
 import { C } from '../ui/theme';
+import { ClassroomWork } from './Classroom';
 
 type Draft = { recording: Recording | null };
 
@@ -39,7 +41,7 @@ export function Academics({ period, now }: PageProps) {
         {inPeriod(period, now) && <Recorder onRecorded={(recording) => setDraft({ recording })} onType={() => setDraft({ recording: null })} />}
       </Hero>
 
-      <Planned pillar="academics" period={period} now={now} />
+      <Split a={<><ClassroomWork now={now} /><Planned pillar="academics" period={period} now={now} /></>} b={<>
       <Heading>Your summaries</Heading>
       {here.length > 2 && (
         <View style={{ gap: 10, marginBottom: 14 }}>
@@ -48,6 +50,7 @@ export function Academics({ period, now }: PageProps) {
         </View>
       )}
       {list.length === 0 ? <Empty title={here.length ? 'No match' : 'No summaries here yet'} body={here.length ? 'Try another word or topic.' : 'Explain one thing you learned, as if to a friend.'} /> : list.map((n, i) => <NoteCard key={n.id} first={i === 0} note={n} onOpen={() => setOpen(n.id)} />)}
+      </>} />
 
       <Sheet open={!!draft} title="Save summary" onClose={() => (setDraft(null), sweepTemp())}>{draft && <NoteForm draft={draft} at={stampFor(period, now)} streak={streak} onDone={() => setDraft(null)} />}</Sheet>
       <Sheet open={!!open} title={open?.title ?? ''} onClose={() => setOpen(null)}>{open && <NoteDetail key={open.id} note={open} onClose={() => setOpen(null)} />}</Sheet>

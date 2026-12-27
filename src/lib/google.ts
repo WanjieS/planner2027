@@ -2,7 +2,7 @@ import type { CrmRecord, GEvent, Item } from '../data/types';
 import { addDays, dayKey, fromDayKey, startOfDay } from './time';
 
 /**
- * Talks to Google Calendar, Drive and Gmail. Sign-in is OAuth 2.0 with PKCE, so there is no client
+ * Talks to Google Calendar, Drive, Gmail and Classroom. Sign-in is OAuth 2.0 with PKCE, so there is no client
  * secret and no server in between. `http` is passed in, which lets the tests stand in for Google.
  */
 export type Http = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
@@ -12,7 +12,13 @@ export const GOOGLE_SCOPES = {
   calendarWrite: 'https://www.googleapis.com/auth/calendar.events',
   drive: 'https://www.googleapis.com/auth/drive.metadata.readonly',
   gmail: 'https://www.googleapis.com/auth/gmail.metadata',
+  courses: 'https://www.googleapis.com/auth/classroom.courses.readonly',
+  coursework: 'https://www.googleapis.com/auth/classroom.coursework.me.readonly',
 } as const;
+
+/** Classroom answers with an older name for the same permission, and writing always includes reading. */
+const SAME: Record<string, string> = { [GOOGLE_SCOPES.coursework]: 'https://www.googleapis.com/auth/classroom.student-submissions.me.readonly', [GOOGLE_SCOPES.calendarRead]: GOOGLE_SCOPES.calendarWrite };
+export const allows = (given: string[], need: string[]) => need.every((x) => given.includes(x) || given.includes(SAME[x] ?? x));
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const CLIENT_ID = /^(\d+-[a-z0-9]+)\.apps\.googleusercontent\.com$/;

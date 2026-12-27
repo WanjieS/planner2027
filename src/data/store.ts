@@ -1,13 +1,18 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { Db } from './sql';
-import { type CollectionName, type Collections, COLLECTIONS, DEFAULT_SETTINGS, type Settings } from './types';
+import { type CollectionName, type Collections, COLLECTIONS, DEFAULT_SETTINGS, type Item, type Settings } from './types';
 
 type Data = { [K in CollectionName]: Record<string, Collections[K]> };
 const empty = () => Object.fromEntries(COLLECTIONS.map((c) => [c, {}])) as Data;
 
 /** Everything the screens read. It exists only while BLOOM is unlocked and is wiped on lock. */
 export const useData = create<{ data: Data; saveError: string | null }>(() => ({ data: empty(), saveError: null }));
+
+/** Opportunities used to share a folder with a content tracker, under that name. */
+function modern(i: Item) {
+  i.pillars = i.pillars.map((p) => ((p as string) === 'content' ? 'opps' : p));
+}
 
 let db: Db | null = null;
 let queue: Promise<unknown> = Promise.resolve();
@@ -30,6 +35,7 @@ export async function openStore(next: Db) {
   for (const r of rows) {
     if (!(r.collection in data)) continue;
     const value = JSON.parse(r.data) as { id: string };
+    if (r.collection === 'item') modern(value as Item);
     (data[r.collection as CollectionName] as Record<string, unknown>)[value.id] = value;
   }
   db = next;

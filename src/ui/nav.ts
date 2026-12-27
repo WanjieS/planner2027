@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import type { Pillar } from '../data/types';
 import { type Period, periodOf, shiftPeriod, type Timeframe, TIMEFRAMES } from '../lib/time';
 
-/** The eight folders on the Home Hub. */
+/** The nine folders on the Home Hub. */
 export const FOLDERS = [
   { id: 'today', name: 'Today', short: 'Today', color: '#C99A62' },
   { id: 'money', name: 'Financial Liberation', short: 'Financial', color: '#A89E94' },
@@ -13,7 +13,8 @@ export const FOLDERS = [
   { id: 'academics', name: 'Academics', short: 'Academics', color: '#8E4C20' },
   { id: 'social', name: 'Networking & Social', short: 'Networking', color: '#D3B586' },
   { id: 'wellness', name: 'Personal Wellness', short: 'Wellness', color: '#6E6359' },
-  { id: 'content', name: 'Content & Opportunities', short: 'Content', color: '#C2956B' },
+  { id: 'bsc', name: 'Because She Can', short: 'She Can', color: '#9B5C4D' },
+  { id: 'opps', name: 'Opportunities', short: 'Apply', color: '#C2956B' },
 ] as const satisfies readonly { id: 'today' | Pillar; name: string; short: string; color: string }[];
 export type FolderId = (typeof FOLDERS)[number]['id'];
 export const folder = (id: FolderId) => FOLDERS.find((f) => f.id === id)!;

@@ -1,8 +1,8 @@
-import type { Collections, Content, Item, ItemType, Opportunity, Pillar, Settings, Surface } from '../data/types';
+import type { Collections, Classwork, Item, ItemType, Opportunity, Pillar, Settings, Surface } from '../data/types';
 import { nextPostDue } from './reminders';
 import { addDays, dayKey, fromDayKey, periodOf, startOfDay } from './time';
 
-export type Records = { [K in 'item' | 'task' | 'tx' | 'idea' | 'voice' | 'meeting' | 'picnic' | 'post' | 'content' | 'opportunity' | 'gevent']: Record<string, Collections[K]> };
+export type Records = { [K in 'item' | 'task' | 'tx' | 'idea' | 'voice' | 'meeting' | 'picnic' | 'post' | 'classwork' | 'opportunity' | 'gevent']: Record<string, Collections[K]> };
 
 /**
  * One line on any schedule, board or calendar. Most are worked out from records that live elsewhere,
@@ -10,7 +10,7 @@ export type Records = { [K in 'item' | 'task' | 'tx' | 'idea' | 'voice' | 'meeti
  */
 export type Entry = {
   key: string;
-  from: 'item' | 'task' | 'content' | 'opportunity' | 'bill' | 'recap' | 'log' | 'postdue' | 'google';
+  from: 'item' | 'task' | 'classwork' | 'opportunity' | 'bill' | 'recap' | 'log' | 'postdue' | 'google';
   /** The record behind it. */
   id: string;
   title: string;
@@ -64,12 +64,13 @@ export const itemEntry = (i: Item): Entry => ({
   key: `item:${i.id}`, from: 'item', id: i.id, title: i.title, type: i.type, pillars: i.pillars, on: i.show, day: i.date, start: i.start, end: i.end, note: i.notes || undefined, done: !!i.doneAt, tick: i.type !== 'event',
 });
 
-const contentEntry = (c: Content): Entry => ({
-  key: `content:${c.id}`, from: 'content', id: c.id, title: c.title, type: 'deadline', pillars: ['content'], on: ['weekly', 'calendar', 'rundown'], day: c.date!, note: c.field, done: c.stage === 'published', tick: true,
+/** Handing in happens in Classroom, so it is shown here but cannot be ticked. */
+const classworkEntry = (w: Classwork): Entry => ({
+  key: `classwork:${w.id}`, from: 'classwork', id: w.id, title: w.title, type: 'deadline', pillars: ['academics'], on: ['weekly', 'calendar', 'rundown'], day: dayKey(w.due!), start: minutesOf(w.due!), note: w.done ? `${w.course}, turned in` : w.course, done: w.done, tick: false,
 });
 
 const opportunityEntry = (o: Opportunity): Entry => ({
-  key: `opportunity:${o.id}`, from: 'opportunity', id: o.id, title: o.org ? `${o.title}, ${o.org}` : o.title, type: 'deadline', pillars: ['career', 'content'], on: ['weekly', 'calendar', 'rundown'], day: o.deadline!, note: 'Closing date', done: o.stage !== 'saved', tick: true,
+  key: `opportunity:${o.id}`, from: 'opportunity', id: o.id, title: o.org ? `${o.title}, ${o.org}` : o.title, type: 'deadline', pillars: ['opps', 'career'], on: ['weekly', 'calendar', 'rundown'], day: o.deadline!, note: 'Apply before the day ends', done: o.stage !== 'saved', tick: true,
 });
 
 /** Everything dated from the first day up to, but not including, the last. */
@@ -115,13 +116,11 @@ export function agenda(r: Records, s: Settings, from: Date, to: Date, now: Date)
   let lastPost = 0;
   for (const p of Object.values(r.post)) {
     lastPost = Math.max(lastPost, p.at);
-    // A post that came from the content tracker is already here as that piece.
-    if (!p.contentId) log(p.id, p.at, `Posted: ${p.topic}`, ['content'], { on: ['calendar'] });
+    log(p.id, p.at, `Posted: ${p.topic}`, ['social'], { on: ['calendar'] });
   }
   const due = nextPostDue(lastPost || undefined, now);
-  const booked = Object.values(r.content).some((c) => c.stage === 'scheduled' && c.date && c.date >= dayKey(now));
-  if (!booked) add({ key: 'postdue', from: 'postdue', id: 'postdue', title: 'LinkedIn post due', type: 'deadline', pillars: ['content', 'social'], on: ['weekly', 'calendar', 'rundown'], day: dayKey(+due < +now ? now : due), done: false, tick: false });
-  for (const c of Object.values(r.content)) if (c.date) add(contentEntry(c));
+  add({ key: 'postdue', from: 'postdue', id: 'postdue', title: 'LinkedIn post due', type: 'deadline', pillars: ['social'], on: ['weekly', 'calendar', 'rundown'], day: dayKey(+due < +now ? now : due), done: false, tick: false });
+  for (const w of Object.values(r.classwork)) if (w.due) add(classworkEntry(w));
   for (const o of Object.values(r.opportunity)) if (o.deadline) add(opportunityEntry(o));
 
   for (const g of Object.values(r.gevent)) {

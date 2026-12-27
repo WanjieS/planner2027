@@ -27,7 +27,7 @@ export function openEntryOf(e: Entry) {
   if (e.from === 'item') {
     const item = all('item').find((i) => i.id === e.id);
     if (item) openEntry(item);
-  } else if (e.from === 'opportunity') go('content');
+  } else if (e.from === 'opportunity') go('opps');
   else if (e.pillars[0]) go(e.pillars[0]);
 }
 

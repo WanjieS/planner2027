@@ -253,7 +253,22 @@ def ostrich(rng, h, w):
     return light(col, bump * 1.0 - pit * 0.7 + crease, 6.5, 0.08, 18)
 
 
-PRINTS = {'leopard': leopard, 'snow': snow, 'croc': croc, 'zebra': zebra, 'tortoise': tortoise, 'cheetah': cheetah, 'pebble': pebble, 'ostrich': ostrich}
+def giraffe(rng, h, w):
+    """Russet patches with soft, uneven edges, on a net of cream."""
+    x, y = grid(h, w)
+    x, y = x + soft(rng, h, w, 20) * 5, y + soft(rng, h, w, 20) * 5
+    p = sites(rng, h, w, 104, 0.05)
+    d, i = near(p, x, y, 2)
+    gap = (d[..., 1] - d[..., 0]) / 2 + noise(rng, h, w, 3) * 0.5
+    shade_of = rng.uniform(0, 1, len(p))[i[..., 0]]
+    inside = step(4.5, 9.5, gap)
+    patch = mix(np.broadcast_to(rgb('#A9674A'), (h, w, 3)), rgb('#7E4231'), 0.25 + 0.5 * shade_of)
+    patch = mix(patch, rgb('#5F2C22'), step(10, 42, gap) * 0.55 + 0.08 * fbm(rng, h, w, 16, 3))
+    net = mix(np.broadcast_to(rgb('#EFE1CC'), (h, w, 3)), rgb('#DCC5A5'), 0.4 + 0.3 * soft(rng, h, w, 60))
+    return furry(rng, net * (1 - inside[..., None]) + patch * inside[..., None], inside)
+
+
+PRINTS = {'leopard': leopard, 'snow': snow, 'croc': croc, 'zebra': zebra, 'tortoise': tortoise, 'cheetah': cheetah, 'pebble': pebble, 'ostrich': ostrich, 'giraffe': giraffe}
 
 
 # ---------- the folder ----------

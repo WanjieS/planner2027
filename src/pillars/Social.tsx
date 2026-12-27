@@ -14,6 +14,7 @@ import { Bars } from '../ui/Bars';
 import { celebrate } from '../ui/Celebrate';
 import { Planned } from '../ui/Entries';
 import { Button, Card, Check, Chip, Choice, DeleteButton, Empty, Field, Heading, Hero, Item, Press, Row, Steps, T, TextButton } from '../ui/kit';
+import { Split } from '../ui/layout';
 import type { PageProps } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
 import { Icon } from '../ui/Icon';
@@ -31,7 +32,17 @@ const ORDER: Record<Timeframe, Part[]> = {
 const PARTS: Record<Part, (p: PageProps) => ReactNode> = {
   clubs: (p) => <Clubs {...p} />, post: (p) => <PostCard {...p} />, picnics: (p) => <Picnics {...p} />, reading: (p) => <ReadingList {...p} />,
 };
-export const Social = (p: PageProps) => <View><Outreach {...p} /><Planned pillar="social" {...p} />{ORDER[p.period.tf].map((k) => <View key={k}>{PARTS[k](p)}</View>)}</View>;
+export function Social(p: PageProps) {
+  // On a tablet the parts take turns, so the two columns stay close in height.
+  const [first, ...rest] = ORDER[p.period.tf];
+  const part = (k: Part) => <View key={k}>{PARTS[k](p)}</View>;
+  return (
+    <View>
+      <Split a={<><Outreach {...p} /><Planned pillar="social" {...p} /></>} b={part(first!)} />
+      {rest.length > 0 && <Split a={rest.filter((_, i) => i % 2 === 0).map(part)} b={rest.filter((_, i) => i % 2 === 1).map(part)} />}
+    </View>
+  );
+}
 
 const dateOf = (at: number) => `${new Date(at).getDate()} ${shortMonth(new Date(at).getMonth())}`;
 

@@ -1,19 +1,21 @@
 import { Platform } from 'react-native';
-import { GoogleError, GOOGLE_SCOPES, recentDocs, starredMail, syncCalendar } from '../lib/google';
-import { type Tool, ToolError, TOOLS } from '../lib/tools';
+import { loadClasswork } from '../lib/classroom';
+import { allows, GoogleError, GOOGLE_SCOPES, recentDocs, starredMail, syncCalendar } from '../lib/google';
+import { checkSlackToken, slackAccount, slackChannels, SlackError, slackMessages } from '../lib/slack';
+import { RETIRED, type Tool, ToolError, TOOLS } from '../lib/tools';
 import { googleAccess, googleScopes, signInToGoogle, signOutOfGoogle } from '../platform/google';
 import { secrets } from '../platform/secrets';
 import { all, replaceAll, saveAll, saveSettings, settings, useData } from './store';
-import type { CrmRecord, ProviderId, Settings } from './types';
+import { type CrmRecord, DEFAULT_SETTINGS, type ProviderId, type Settings, type SlackChannel } from './types';
 
 /**
  * Connected services. Sign-ins and tokens go to the Keychain or Keystore. What comes back from a service
  * goes into the encrypted database, so it is unreadable while the planner is locked. Syncing only runs
  * while the planner is open.
  */
-const slot = (id: ProviderId) => `bloom.tool.${id}`;
+const slot = (id: string) => `bloom.tool.${id}`;
 const isOpen = () => !!useData.getState().data.settings.settings;
-const why = (e: unknown) => (e instanceof GoogleError || e instanceof ToolError ? e.message : 'This could not be synced just now.');
+const why = (e: unknown) => (e instanceof GoogleError || e instanceof ToolError || e instanceof SlackError ? e.message : 'This could not be synced just now.');
 
 const setTool = (id: ProviderId, v: Settings['tools'][ProviderId]) => {
   const tools = { ...settings().tools, [id]: v };
@@ -38,7 +40,7 @@ export async function connectGoogle(service: GoogleService, clientId: string, pu
   const on = googleOn().add(service);
   const need = scopesFor(on, push);
   const have = await googleScopes();
-  if (!need.every((x) => have.includes(x) || (x === GOOGLE_SCOPES.calendarRead && have.includes(GOOGLE_SCOPES.calendarWrite)))) await signInToGoogle(clientId, need);
+  if (!allows(have, need)) await signInToGoogle(clientId, need);
   if (service === 'calendar') await saveSettings({ calendar: { ...settings().calendar, on: true, push } });
   else await setTool(service, { syncedAt: 0 });
   await syncService(service);
@@ -79,7 +81,97 @@ export function syncGoogleCalendar(): Promise<void> {
   return running;
 }
 
-/* ---------- business tools ---------- */
+/* ---------- classroom ---------- */
+
+export async function connectClassroom(clientId: string) {
+  const need = [GOOGLE_SCOPES.courses, GOOGLE_SCOPES.coursework];
+  if (!allows(await googleScopes('school'), need)) await signInToGoogle(clientId, need, 'school');
+  await saveSettings({ classroom: { on: true, syncedAt: 0 } });
+  await syncClassroom();
+}
+
+export async function disconnectClassroom() {
+  await replaceAll('classwork', []);
+  await saveSettings({ classroom: { on: false, syncedAt: 0 } });
+  await signOutOfGoogle('school');
+}
+
+export async function syncClassroom() {
+  try {
+    const work = await loadClasswork(fetch, await googleAccess('school'), new Date());
+    if (!isOpen() || !settings().classroom.on) return;
+    await replaceAll('classwork', work);
+    await saveSettings({ classroom: { on: true, syncedAt: Date.now() } });
+  } catch (e) {
+    if (isOpen() && settings().classroom.on) await saveSettings({ classroom: { ...settings().classroom, problem: why(e) } });
+    throw e;
+  }
+}
+
+/* ---------- slack ---------- */
+
+const SLACK = 'bloom.slack';
+const slackToken = async () => {
+  const t = await secrets.get(SLACK);
+  if (!t) throw new SlackError('Connect Slack again. Sign-ins are not part of a backup.');
+  return t;
+};
+
+/** Checks the token, then picks the channels whose name mentions the club, ready to be changed. */
+export async function connectSlack(raw: string) {
+  const token = checkSlackToken(raw);
+  const who = await slackAccount(fetch, token);
+  const list = await slackChannels(fetch, token);
+  await secrets.set(SLACK, token);
+  const club = list.filter((c) => /because|she-?can|bsc/i.test(c.name));
+  await saveSettings({ slack: { ...DEFAULT_SETTINGS.slack, ...who, on: true, channels: club.slice(0, SLACK_MAX), seenAt: Date.now() } });
+  if (club.length) await syncSlack();
+  return list;
+}
+/** Each channel is one request, so a handful keeps a sync quick and within Slack's limits. */
+export const SLACK_MAX = 6;
+export const listSlackChannels = async () => slackChannels(fetch, await slackToken());
+
+export async function chooseSlackChannels(channels: SlackChannel[]) {
+  await saveSettings({ slack: { ...settings().slack, channels } });
+  const keep = new Set(channels.map((c) => c.id));
+  await replaceAll('slack', [], (m) => !keep.has(m.channel));
+  await syncSlack();
+}
+
+export async function disconnectSlack() {
+  await secrets.remove(SLACK);
+  await replaceAll('slack', []);
+  await saveSettings({ slack: DEFAULT_SETTINGS.slack });
+}
+
+export async function syncSlack() {
+  const asked = settings().slack;
+  try {
+    const r = await slackMessages(fetch, await slackToken(), asked, new Date());
+    // The choice of channels may have changed meanwhile, and that newer choice has its own sync.
+    const s = settings().slack;
+    if (!isOpen() || !s.on || s.channels !== asked.channels) return;
+    await replaceAll('slack', r.messages);
+    await saveSettings({ slack: { ...s, names: r.names, syncedAt: Date.now(), problem: r.missed.length ? `You are no longer in #${r.missed.join(', #')}.` : undefined } });
+  } catch (e) {
+    if (isOpen() && settings().slack.on) await saveSettings({ slack: { ...settings().slack, problem: why(e) } });
+    throw e;
+  }
+}
+export const seenSlack = () => (settings().slack.on ? saveSettings({ slack: { ...settings().slack, seenAt: Date.now() } }) : Promise.resolve());
+
+/* ---------- other tools ---------- */
+
+/** Clears what an earlier version kept for services that can no longer be connected. */
+export async function retireTools() {
+  const tools = settings().tools as Record<string, unknown>;
+  if (!RETIRED.some((id) => id in tools)) return;
+  await Promise.all(RETIRED.map((id) => secrets.remove(slot(id))));
+  await replaceAll('crm', [], (r) => RETIRED.includes(r.provider));
+  await saveSettings({ tools: Object.fromEntries(Object.entries(tools).filter(([id]) => !RETIRED.includes(id))) as Settings['tools'] });
+}
+
 
 export async function connectTool(tool: Tool, creds: Record<string, string>) {
   // The first read is the test. Nothing is kept unless it works.
@@ -122,12 +214,12 @@ export async function syncConnections() {
   const s = settings();
   const old = (at: number) => Date.now() - at > STALE;
   const jobs = (Object.keys(s.tools) as ProviderId[]).filter((id) => old(s.tools[id]!.syncedAt));
-  await Promise.allSettled([...(s.calendar.on && old(s.calendar.syncedAt) ? [syncGoogleCalendar()] : []), ...jobs.map(syncService)]);
+  await Promise.allSettled([...(s.calendar.on && old(s.calendar.syncedAt) ? [syncGoogleCalendar()] : []), ...(s.classroom.on && old(s.classroom.syncedAt) ? [syncClassroom()] : []), ...(s.slack.on && s.slack.channels.length && old(s.slack.syncedAt) ? [syncSlack()] : []), ...jobs.map(syncService)]);
 }
 
 /** Part of erasing everything: access is withdrawn at Google, and every token leaves the phone. */
 export async function forgetConnections() {
-  await signOutOfGoogle();
-  await Promise.all(TOOLS.map((t) => secrets.remove(slot(t.id))));
+  await Promise.all([signOutOfGoogle(), signOutOfGoogle('school')]);
+  await Promise.all([secrets.remove(SLACK), ...[...TOOLS.map((t) => t.id as string), ...RETIRED].map((id) => secrets.remove(slot(id)))]);
 }
 export { why as reasonFor };

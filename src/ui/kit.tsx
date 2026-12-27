@@ -59,7 +59,7 @@ export function Hero({ label, value, note, children }: { label: string; value: s
       <T kind="micro">{label}</T>
       <T kind="hero" adjustsFontSizeToFit numberOfLines={1} style={[fitSize(value, 46, 13), { marginTop: 4 }]}>{value}</T>
       {note ? <T kind="small" style={{ marginTop: 2 }}>{note}</T> : null}
-      {children ? <View style={{ marginTop: 18, gap: 14 }}>{children}</View> : null}
+      {children ? <View style={{ marginTop: 18, gap: 14, maxWidth: 596 }}>{children}</View> : null}
     </View>
   );
 }
@@ -69,7 +69,7 @@ export function Hero({ label, value, note, children }: { label: string; value: s
 const PRESS = { duration: 140, easing: EASE };
 const APress = Animated.createAnimatedComponent(Pressable);
 
-/** Everything tappable goes through here: the same small give, the same quiet sound, a 44 pt target. */
+/** Everything tappable goes through here: the same small give, the same quiet touch, a 44 pt target. */
 export function Press({ onPress, label, style, children, quiet, give = 0.98, ...rest }: Omit<PressableProps, 'style' | 'children'> & { label?: string; style?: StyleProp<ViewStyle>; children: ReactNode; quiet?: boolean; give?: number }) {
   const s = useSharedValue(1);
   const still = useReducedMotion();

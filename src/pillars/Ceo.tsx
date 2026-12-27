@@ -11,6 +11,7 @@ import { Bars } from '../ui/Bars';
 import { celebrate } from '../ui/Celebrate';
 import { Planned } from '../ui/Entries';
 import { Button, Card, Choice, DeleteButton, Empty, Field, fitSize, Heading, Hero, Press, Row, Rule, T, Tag, TextButton } from '../ui/kit';
+import { Split } from '../ui/layout';
 import type { PageProps } from '../ui/nav';
 import { Business } from './Business';
 import { Sheet } from '../ui/Sheet';
@@ -38,10 +39,12 @@ export function Ceo({ period, now }: PageProps) {
       {live.length > 0
         ? <Hero label={`Net profit, ${live.length === 1 ? '1 venture' : `${live.length} ventures`}`} value={money.fmt(net)} note={`${seeds.length} ${seeds.length === 1 ? 'idea' : 'ideas'} waiting`}><Button icon="plus" title="New idea" onPress={() => setDraft(true)} /></Hero>
         : <Hero label="Ideas" value={String(seeds.length)} note="Score them, then launch the strongest."><Button icon="plus" title="New idea" onPress={() => setDraft(true)} /></Hero>}
+      <Split a={<>
       <Planned pillar="ceo" period={period} now={now} />
       {live.length > 0 && <Heading>Ventures</Heading>}
       <View style={{ gap: 14 }}>{live.map((v) => <Venture key={v.id} idea={v} period={period} now={now} onOpen={() => setOpen(v.id)} />)}</View>
-
+      <Business now={now} />
+      </>} b={<>
       <Heading>Ideas</Heading>
       {seeds.length === 0 ? <Empty title="No ideas yet" body="Write one down or dictate it. You can score it later." /> : (
         <View style={{ gap: 10 }}>
@@ -60,7 +63,7 @@ export function Ceo({ period, now }: PageProps) {
           ))}
         </View>
       )}
-      <Business now={now} />
+      </>} />
       <Sheet open={draft} title="New idea" onClose={() => setDraft(false)}><IdeaForm onDone={(id) => (setDraft(false), setOpen(id))} /></Sheet>
       <Sheet open={!!open} title={open?.title ?? ''} onClose={() => setOpen(null)}>{open && <IdeaBoard key={open.id} idea={open} onClose={() => setOpen(null)} />}</Sheet>
     </View>

@@ -1,10 +1,9 @@
 import type { Entry } from '../lib/agenda';
 import { newId } from '../lib/id';
-import { dayKey } from '../lib/time';
 import { refreshReminders } from './actions';
 import { syncGoogleCalendar } from './connections';
 import { remove, save, saveSettings, settings, useData } from './store';
-import type { Content, Item } from './types';
+import type { Item, Opportunity } from './types';
 
 let soon: ReturnType<typeof setTimeout> | undefined;
 /** Sends changes to Google a moment after the last edit, so a burst of taps is one sync. */
@@ -30,14 +29,13 @@ export async function deleteItem(i: Item) {
   }
 }
 
-/** Publishing keeps the fortnightly LinkedIn clock right, by logging the post as well. */
-export async function setContentStage(c: Content, stage: Content['stage']) {
-  const today = dayKey(new Date());
-  await save('content', { ...c, stage, date: stage === 'published' ? (c.date && c.date < today ? c.date : today) : c.date });
-  if (c.kind !== 'linkedin') return;
-  const post = `content-${c.id}`;
-  if (stage === 'published') await save('post', { id: post, topic: c.title, at: Date.now(), contentId: c.id });
-  else if (useData.getState().data.post[post]) await remove('post', post);
+/** Every change to an opportunity can change tonight's nudges. */
+export async function saveOpportunity(o: Opportunity) {
+  await save('opportunity', o);
+  await refreshReminders().catch(() => {});
+}
+export async function deleteOpportunity(id: string) {
+  await remove('opportunity', id);
   await refreshReminders().catch(() => {});
 }
 
@@ -57,14 +55,9 @@ export async function toggleEntry(e: Entry) {
       if (t) await save('task', { ...t, doneAt });
       break;
     }
-    case 'content': {
-      const c = d.content[e.id];
-      if (c) await setContentStage(c, e.done ? 'scheduled' : 'published');
-      break;
-    }
     case 'opportunity': {
       const o = d.opportunity[e.id];
-      if (o) await save('opportunity', { ...o, stage: e.done ? 'saved' : 'applied' });
+      if (o) await saveOpportunity({ ...o, stage: e.done ? 'saved' : 'applied' });
       break;
     }
   }

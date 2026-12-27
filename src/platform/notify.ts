@@ -33,7 +33,7 @@ export function syncReminders(plan: PlannedReminder[]): Promise<void> {
           : 'weekly' in r
             ? { type: T.WEEKLY, channelId: CHANNEL, ...r.weekly }
             : { type: T.DATE, channelId: CHANNEL, date: r.at };
-      await Notifications.scheduleNotificationAsync({ identifier: r.id, content: { title: r.title, body: r.body }, trigger });
+      await Notifications.scheduleNotificationAsync({ identifier: r.id, content: { title: r.title, body: r.body, data: { go: r.go } }, trigger });
     }
   });
   queue = run.catch(() => {});
@@ -44,4 +44,17 @@ export function syncReminders(plan: PlannedReminder[]): Promise<void> {
 export async function notifyNow(id: string, title: string, body: string) {
   if (!(await Notifications.getPermissionsAsync()).granted) return;
   await Notifications.scheduleNotificationAsync({ identifier: id, content: { title, body }, trigger: Platform.OS === 'android' ? { channelId: CHANNEL } : null });
+}
+
+/** Tells which page a tapped reminder asks for, including the tap that started the app. */
+export function onReminderTap(open: (page: string) => void): () => void {
+  if (Platform.OS === 'web') return () => {};
+  const read = (r: Notifications.NotificationResponse | null) => {
+    const page = r?.notification.request.content.data?.go;
+    if (typeof page === 'string') open(page);
+  };
+  read(Notifications.getLastNotificationResponse());
+  Notifications.clearLastNotificationResponse();
+  const sub = Notifications.addNotificationResponseReceivedListener(read);
+  return () => sub.remove();
 }

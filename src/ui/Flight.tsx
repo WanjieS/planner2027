@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
-import { Image, useWindowDimensions } from 'react-native';
+import { Image } from 'react-native';
 import Animated, { interpolate, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useLayout } from './layout';
 import { landed, useNav } from './nav';
 import { PRINT } from './prints';
 import { EASE } from './theme';
 
 export const RIBBON = 16;
-export const MAX_WIDTH = 640;
+/** A print keeps its shape however wide the page is. */
+export const printSize = (page: number) => ({ width: Math.max(640, page), height: Math.max(640, page) / 4 });
 
 /** The print leaves its folder and settles as the ribbon along the top of the workspace, or goes back again. */
 export function Flight({ top }: { top: number }) {
@@ -19,9 +21,8 @@ export function Flight({ top }: { top: number }) {
 }
 
 function Print({ id, spot, way, top }: NonNullable<ReturnType<typeof useNav.getState>['flight']> & { top: number }) {
-  const { width } = useWindowDimensions();
-  const w = Math.min(width, MAX_WIDTH);
-  const x = (width - w) / 2;
+  const { page: w, stage, left } = useLayout();
+  const x = left + (stage - w) / 2;
   const open = way === 'open';
   const v = useSharedValue(open ? 0 : 1);
   useEffect(() => {
@@ -39,7 +40,7 @@ function Print({ id, spot, way, top }: NonNullable<ReturnType<typeof useNav.getS
   }));
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', overflow: 'hidden' }, box]}>
-      <Image source={PRINT[id].ribbon} style={{ width: MAX_WIDTH, height: 160 }} resizeMode="cover" />
+      <Image source={PRINT[id].ribbon} style={printSize(w)} resizeMode="cover" />
     </Animated.View>
   );
 }

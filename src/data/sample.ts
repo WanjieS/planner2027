@@ -2,7 +2,7 @@ import { newId } from '../lib/id';
 import { addDays, dayKey, periodOf } from '../lib/time';
 import { importPaste } from './actions';
 import { saveAll, saveSettings } from './store';
-import type { Content, CrmRecord, GEvent, Item, Opportunity, Task, VoiceNote, WellnessDay } from './types';
+import type { Classwork, CrmRecord, GEvent, Item, Opportunity, SlackMessage, Task, VoiceNote, WellnessDay } from './types';
 
 /** Made-up data for the browser preview, so every page has something to show. Never runs on a phone. */
 export async function seedSample() {
@@ -55,7 +55,7 @@ export async function seedSample() {
   await saveAll('reading', [{ id: newId(), title: 'Attention Is All You Need', kind: 'paper', field: 'AI/ML', addedAt: ago(4) }, { id: newId(), title: 'The Innovator\'s Dilemma', kind: 'book', field: 'Fintech', addedAt: ago(3) }]);
   await saveAll('wellness', Array.from({ length: 20 }, (_, i): WellnessDay => ({ id: dayKey(addDays(now, -i)), waterMl: i ? 1000 + ((i * 750) % 1500) : 1250, vitamins: i % 3 ? { Multivitamin: ago(i, 8), 'Vitamin D': ago(i, 8) } : { Multivitamin: ago(i, 8) }, meals: i % 4 ? [ago(i, 8), ago(i, 13)] : [ago(i, 8)], treats: i % 3, steps: 4200 + ((i * 2311) % 6800), calories: 180 + ((i * 61) % 240) })));
 
-  // Google and business tools cannot be reached from the preview, so these stand in for a sync.
+  // Google, Slack and Notion cannot be reached from the preview, so these stand in for a sync.
   const on = (d: number) => dayKey(addDays(now, d));
   const item = (title: string, type: Item['type'], d: number, more: Partial<Item> = {}): Item => ({ id: newId(), title, type, date: on(d), notes: '', pillars: [], show: { task: ['todo', 'weekly', 'calendar'], block: ['daily', 'weekly', 'calendar'], event: ['daily', 'weekly', 'calendar', 'rundown'], deadline: ['weekly', 'calendar', 'rundown'] }[type] as Item['show'], createdAt: ago(1), updatedAt: ago(1), ...more });
   const done = ago(0, 7);
@@ -66,25 +66,33 @@ export async function seedSample() {
     item('Evening walk', 'block', 0, { start: 1080, end: 1125, pillars: ['wellness'] }),
     item('Buy printer toner', 'task', 0, { pillars: ['ceo'], doneAt: done }), item('Call Mum', 'task', 0), item('Return library books', 'task', 0, { pillars: ['academics'] }),
     item('Back up laptop', 'task', -2),
-    item('Rotaract planning meeting', 'event', 1, { start: 1050, end: 1110, pillars: ['social'] }), item('Because She Can mentoring', 'event', 3, { start: 600, end: 720, pillars: ['social'] }),
+    item('Rotaract planning meeting', 'event', 1, { start: 1050, end: 1110, pillars: ['social'] }), item('Because She Can mentoring', 'event', 3, { start: 600, end: 720, pillars: ['bsc', 'social'] }), item('Bring laptop for the workshop', 'task', 0, { pillars: ['bsc'] }),
     item('Submit statistics problem set', 'deadline', 2, { pillars: ['academics'] }), item('Print Corner quarterly review', 'deadline', 5, { pillars: ['ceo'] }), item('Picnic at Karura', 'event', 6, { start: 660, end: 900, pillars: ['social', 'wellness'] }),
-    item('Dentist', 'event', 9, { start: 570, end: 600, pillars: ['wellness'] }), item('Gym', 'block', 1, { start: 390, end: 450, pillars: ['wellness'] }), item('Draft the Agri-tech post', 'task', 1, { pillars: ['content'] }),
+    item('Dentist', 'event', 9, { start: 570, end: 600, pillars: ['wellness'] }), item('Gym', 'block', 1, { start: 390, end: 450, pillars: ['wellness'] }), item('Draft the Agri-tech post', 'task', 1, { pillars: ['social'] }),
   ]);
   await saveAll('want', [
     { id: newId(), kind: 'need', title: 'Statistics textbook', cost: 1_800, createdAt: ago(3) }, { id: newId(), kind: 'need', title: 'Matatu fare, January', cost: 4_000, createdAt: ago(2) },
     { id: newId(), kind: 'want', title: 'Leather ankle boots', cost: 5_500, createdAt: ago(1), coolUntil: +now + 2 * 86_400_000 }, { id: newId(), kind: 'want', title: 'Noise-cancelling headphones', cost: 12_000, createdAt: ago(8) },
   ]);
-  const piece = (title: string, field: string, stage: Content['stage'], d?: number, kind: Content['kind'] = 'linkedin'): Content => ({ id: newId(), title, kind, field, stage, date: d === undefined ? undefined : on(d), notes: '', createdAt: ago(4) });
-  await saveAll('content', [piece('What M-Pesa taught me about trust', 'Fintech', 'scheduled', 2), piece('Three soil sensors under KES 5,000', 'Agri-tech', 'drafted'), piece('Why passkeys matter for SACCOs', 'Cybersecurity', 'published', -1, 'commentary'), piece('Small models on cheap phones', 'AI/ML', 'drafted', undefined, 'commentary')]);
-  const chance = (title: string, org: string, kind: Opportunity['kind'], stage: Opportunity['stage'], d?: number): Opportunity => ({ id: newId(), title, org, kind, stage, deadline: d === undefined ? undefined : on(d), link: '', notes: '', createdAt: ago(6) });
-  await saveAll('opportunity', [chance('Data science intern', 'Sample Bank', 'internship', 'applied', 4), chance('Climate hackathon', 'Sample Hub', 'hackathon', 'saved', 3), chance('Women in Tech scholarship', 'Sample Foundation', 'scholarship', 'interviewing'), chance('Club treasurer', 'Rotaract', 'leadership', 'won')]);
+  const said = (channelName: string, author: string, d: number, h: number, text: string, more: Partial<SlackMessage> = {}): SlackMessage => ({ id: newId(), channel: channelName, channelName, author, text, at: Math.min(ago(d, h), +now - 60_000 * (24 - h)), url: 'https://slack.com', ...more });
+  await saveAll('slack', [
+    said('bsc-announcements', 'Wanjiru', 0, 9, 'Good morning @channel. Saturday mentoring moves to 10 AM at the innovation hub. Please bring a laptop and one question for your mentor.', { mention: true, replies: 6 }),
+    said('bsc-opportunities', 'Achieng', 0, 8, 'Sharing the Sample Foundation fellowship for final years. Applications close this week: https://example.com/fellowship', { replies: 2 }),
+    said('bsc-announcements', 'Naliaka', 1, 16, 'Photos from the robotics workshop are up. Thank you to everyone who helped set up.'),
+    said('bsc-mentors', 'Wanjiru', 2, 11, 'Two mentees still need a match in data science. Reply here if you can take one hour a fortnight.', { replies: 4 }),
+  ]);
+  const work = (course: string, title: string, d: number | undefined, done = false): Classwork => ({ id: newId(), course, title, due: d === undefined ? undefined : ago(-d, 23) + 59 * 60_000, url: 'https://classroom.google.com', done });
+  await saveAll('classwork', [work('Distributed Systems', 'Lab 4: leader election', 1), work('Statistics II', 'Problem set 7', 3), work('Research Methods', 'Annotated bibliography', 6), work('Distributed Systems', 'Reading quiz 6', -1), work('Statistics II', 'Problem set 6', -4, true), work('Research Methods', 'Choose a topic', undefined)]);
+  const chance = (title: string, org: string, kind: Opportunity['kind'], stage: Opportunity['stage'], d?: number, link = ''): Opportunity => ({ id: newId(), title, org, kind, stage, deadline: d === undefined ? undefined : on(d), link, notes: '', createdAt: ago(6) });
+  await saveAll('opportunity', [chance('Data science intern', 'Sample Bank', 'internship', 'applied', 4), chance('Graduate software engineer', 'Sample Telecom', 'job', 'saved', 0, 'https://example.com/careers/graduate-engineer'), chance('Climate hackathon', 'Sample Hub', 'hackathon', 'saved', 3, 'https://example.com/hackathon'), chance('Research assistantship', 'Sample University', 'job', 'saved', -1, 'https://example.com/research'), chance('Women in Tech scholarship', 'Sample Foundation', 'scholarship', 'interviewing'), chance('Club treasurer', 'Rotaract', 'leadership', 'won')]);
   const g = (title: string, d: number, h: number, long: number): GEvent => ({ id: newId(), title, allDay: false, start: ago(-d, h), end: ago(-d, h + long) });
   await saveAll('gevent', [g('Supervisor catch-up', 0, 14, 1), g('Family dinner', 4, 18, 2), g('Study group', 2, 16, 2)]);
-  const crm = (r: Omit<CrmRecord, 'id'>): CrmRecord => ({ id: newId(), currency: 'KES', ...r });
+  const crm = (r: Omit<CrmRecord, 'id'>): CrmRecord => ({ id: newId(), ...r });
   await saveAll('crm', [
-    crm({ provider: 'hubspot', kind: 'lead', title: 'Sample Salon, booking site', amount: 45_000, at: ago(-12) }), crm({ provider: 'hubspot', kind: 'lead', title: 'Sample Hotel, menu cards', amount: 28_000, at: ago(-20) }),
-    crm({ provider: 'hubspot', kind: 'followup', title: 'Send Sample Salon the quote', at: ago(2) }), crm({ provider: 'hubspot', kind: 'followup', title: 'Call Sample Hotel back', at: ago(-1) }),
-    crm({ provider: 'shopify', kind: 'revenue', title: 'Order #1042', amount: 3_200, at: ago(3) }), crm({ provider: 'shopify', kind: 'revenue', title: 'Order #1041', amount: 1_850, at: ago(5) }), crm({ provider: 'notion', kind: 'doc', title: 'Print Corner pricing', at: ago(1) }),
+    crm({ provider: 'gmail', kind: 'followup', title: 'Quote for the club banners', stage: 'Sample Salon', at: ago(1) }), crm({ provider: 'gmail', kind: 'followup', title: 'Interview times', stage: 'Sample Bank', at: ago(2) }), crm({ provider: 'notion', kind: 'doc', title: 'Print Corner pricing', at: ago(1) }), crm({ provider: 'drive', kind: 'doc', title: 'Pitch deck, second draft', at: ago(3) }),
   ]);
-  await saveSettings({ calendar: { on: true, push: true, syncedAt: +now, gone: [] }, tools: { hubspot: { syncedAt: +now }, shopify: { syncedAt: +now }, notion: { syncedAt: +now } } });
+  await saveSettings({ calendar: { on: true, push: true, syncedAt: +now, gone: [] }, tools: { gmail: { syncedAt: +now }, drive: { syncedAt: +now }, notion: { syncedAt: +now } },
+    classroom: { on: true, syncedAt: +now },
+    slack: { on: true, team: 'Because She Can', url: 'https://slack.com', userId: 'me', names: {}, syncedAt: +now, seenAt: ago(1, 12), channels: ['bsc-announcements', 'bsc-opportunities', 'bsc-mentors'].map((name) => ({ id: name, name })) },
+  });
 }

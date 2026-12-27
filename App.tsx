@@ -18,6 +18,7 @@ import { openPreview } from './src/data/preview';
 import { lock, startSession, useSession } from './src/data/session';
 import { saveSettings, settings, useSettings } from './src/data/store';
 import { lockHeld } from './src/lib/hold';
+import { onReminderTap } from './src/platform/notify';
 import { guardScreen } from './src/platform/screen';
 import { hasSms, listenForSms } from './src/platform/sms';
 import { Lock } from './src/screens/Lock';
@@ -26,7 +27,7 @@ import { ChoosePin } from './src/screens/Setup';
 import { Celebration } from './src/ui/Celebrate';
 import { Icon } from './src/ui/Icon';
 import { closeEntry } from './src/ui/entryStore';
-import { resetNav } from './src/ui/nav';
+import { go, resetNav } from './src/ui/nav';
 import { C } from './src/ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -48,6 +49,7 @@ export default function App() {
   }, [ready]);
   useAutoLock(setAway);
   useWhileOpen(status === 'open');
+  useReminderTap(status === 'open');
 
   if (!ready) return null;
   return (
@@ -112,6 +114,17 @@ function useWhileOpen(open: boolean) {
       stop?.();
     };
   }, [open, smsImport]);
+}
+
+/** A tapped reminder waits for the PIN, then opens its page. It must run after the page is reset on unlock. */
+function useReminderTap(open: boolean) {
+  const [page, setPage] = useState<string | null>(null);
+  useEffect(() => onReminderTap(setPage), []);
+  useEffect(() => {
+    if (!open || !page) return;
+    if (page === 'opps') go('opps');
+    setPage(null);
+  }, [open, page]);
 }
 
 /**

@@ -1,13 +1,13 @@
-import { type Content, DEFAULT_SETTINGS, type GEvent, type Item, type Opportunity, type Post, type Settings, type Task, type Tx, type VoiceNote } from '../../data/types';
+import { type Classwork, DEFAULT_SETTINGS, type GEvent, type Item, type Opportunity, type Post, type Settings, type Task, type Tx, type VoiceNote } from '../../data/types';
 import { affirmations } from '../affirm';
 import { agenda, expectedBills, overdueItems, progressOf, type Records, timeRange } from '../agenda';
 import { coach } from '../coach';
 import { authUrl, codeFrom, googleIdFor, type Http, redirectFor, syncCalendar, validClientId } from '../google';
-import { hostPart, sumByCurrency, TOOLS } from '../tools';
+import { TOOLS } from '../tools';
 import { coolFrom, cooling, coolingLeft } from '../wants';
 
 const NOW = new Date(2027, 0, 13, 10); // a Wednesday
-const none = (): Records => ({ item: {}, task: {}, tx: {}, idea: {}, voice: {}, meeting: {}, picnic: {}, post: {}, content: {}, opportunity: {}, gevent: {} });
+const none = (): Records => ({ item: {}, task: {}, tx: {}, idea: {}, voice: {}, meeting: {}, picnic: {}, post: {}, classwork: {}, opportunity: {}, gevent: {} });
 const quiet: Settings = { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_SETTINGS.reminders, recap: false } };
 const item = (p: Partial<Item>): Item => ({ id: 'i1', title: 'Pitch deck', type: 'block', date: '2027-01-13', start: 450, end: 540, notes: '', pillars: ['ceo'], show: ['daily', 'calendar'], createdAt: 1, updatedAt: 1000, ...p });
 const day = (r: Records, from = new Date(2027, 0, 13), to = new Date(2027, 0, 14), s = quiet) => agenda(r, s, from, to, NOW);
@@ -35,19 +35,14 @@ describe('one entry, many places', () => {
     expect(from(month({ ...none(), voice: { v } }, s), 'recap')).toHaveLength(18);
   });
 
-  test('a post is due until one is scheduled', () => {
+  test('a post is due a fortnight after the last one', () => {
     const p: Post = { id: 'p', topic: 't', at: +new Date(2027, 0, 4) };
     expect(from(month({ ...none(), post: { p } }), 'postdue')[0]!.day).toBe('2027-01-18');
-    const c: Content = { id: 'c', title: 'Agri', kind: 'linkedin', field: 'Agri-tech', stage: 'scheduled', date: '2027-01-15', notes: '', createdAt: 0 };
-    const es = month({ ...none(), post: { p }, content: { c } });
-    expect(from(es, 'postdue')).toEqual([]);
-    expect(from(es, 'content')[0]).toMatchObject({ day: '2027-01-15', done: false });
   });
 
-  test('a published piece is not listed twice', () => {
-    const c: Content = { id: 'c', title: 'Agri', kind: 'linkedin', field: 'Agri-tech', stage: 'published', date: '2027-01-12', notes: '', createdAt: 0 };
-    const es = month({ ...none(), content: { c }, post: { p: { id: 'p', topic: 'Agri', at: +new Date(2027, 0, 12), contentId: 'c' } } });
-    expect(es.filter((e) => e.title.includes('Agri'))).toHaveLength(1);
+  test('coursework shows on its due day and cannot be ticked here', () => {
+    const w: Classwork = { id: 'w', course: 'Statistics', title: 'Problem set', due: +new Date(2027, 0, 20, 23, 59), done: false };
+    expect(from(month({ ...none(), classwork: { w, x: { ...w, id: 'x', due: undefined } } }), 'classwork')).toEqual([expect.objectContaining({ day: '2027-01-20', start: 1439, tick: false, pillars: ['academics'] })]);
   });
 
   test('Google events are covered by privacy masking and span their days', () => {
@@ -200,46 +195,16 @@ describe('Google Calendar sync', () => {
   test('says when the sign-in has ended', () => expect(run(google([], { GET: 401 }), [])).rejects.toMatchObject({ signIn: true }));
 });
 
-describe('business tools', () => {
+describe('other tools', () => {
   const tool = (id: string) => TOOLS.find((t) => t.id === id)!;
   const reply = (pick: (url: string, body: string) => unknown, status = 200) => {
     const calls: { url: string; headers?: Record<string, string> }[] = [];
     const http: Http = async (url, init) => (calls.push({ url, headers: init?.headers }), { ok: status < 300, status, json: async () => pick(url, init?.body ?? '') });
     return { http, calls };
   };
-  test('addresses cannot point a token somewhere else', () => {
-    expect(hostPart('https://Acme.pipedrive.com/deals', '.pipedrive.com')).toBe('acme');
-    for (const bad of ['evil.com', 'evil.com/.pipedrive.com', 'a@b', 'acme.pipedrive.com.evil.io', '']) expect(() => hostPart(bad, '.pipedrive.com')).toThrow();
-  });
-  test('Pipedrive: leads, follow-ups and only this month as revenue', async () => {
-    const { http, calls } = reply((u) => (u.includes('status=open') ? { data: [{ id: 1, title: 'Hotel', value: 50000, currency: 'KES' }] } : u.includes('status=won') ? { data: [{ id: 2, title: 'Won', value: 9, currency: 'USD', won_time: '2027-01-05T10:00:00Z' }, { id: 3, title: 'Old', value: 9, won_time: '2026-11-05T10:00:00Z' }] } : { data: null }));
-    const r = await tool('pipedrive').load(http, { domain: 'acme', token: 't' }, NOW);
-    expect(r.map((x) => [x.kind, x.title])).toEqual([['lead', 'Hotel'], ['revenue', 'Won']]);
-    expect(calls.every((c) => c.headers!['x-api-token'] === 't' && !c.url.includes('t='.concat('t&')))).toBe(true);
-  });
-  test('Shopify: swaps the client details for a day token, then splits paid from unpaid', async () => {
-    const order = (id: string, s: string, cancelledAt: string | null = null) => ({ id, name: `#${id}`, createdAt: '2027-01-05T10:00:00Z', cancelledAt, displayFinancialStatus: s, currentTotalPriceSet: { shopMoney: { amount: '1200.00', currencyCode: 'KES' } } });
-    const { http, calls } = reply((u) => (u.endsWith('access_token') ? { access_token: 'day' } : { data: { orders: { nodes: [order('1', 'PAID'), order('2', 'PENDING'), order('3', 'REFUNDED'), order('4', 'PAID', 'x')] } } }));
-    const r = await tool('shopify').load(http, { shop: 'glow.myshopify.com', clientId: 'c', secret: 's' }, NOW);
-    expect(r.map((x) => x.kind)).toEqual(['revenue', 'followup']);
-    expect(calls[1]!.headers!['X-Shopify-Access-Token']).toBe('day');
-  });
-  test('HubSpot still shows deals when tasks are not allowed', async () => {
-    const http: Http = async (url, init) => (url.includes('0-27') ? { ok: false, status: 403, json: async () => ({}) } : { ok: true, status: 200, json: async () => ({ results: init!.body!.includes('hs_is_closed_won') ? [] : [{ id: '7', properties: { dealname: 'Retainer', amount: '30000', closedate: '2027-02-01T00:00:00Z' } }] }) });
-    expect(await tool('hubspot').load(http, { token: 'x' }, NOW)).toEqual([expect.objectContaining({ kind: 'lead', title: 'Retainer', amount: 30000 })]);
-  });
-  test('monday.com: finds the amount and the stage by column', async () => {
-    const col = (type: string, title: string, text: string) => ({ type, text, column: { title } });
-    const { http } = reply(() => ({ data: { boards: [{ items_page: { items: [{ id: '1', name: 'Salon site', updated_at: '2027-01-02T00:00:00Z', column_values: [col('status', 'Stage', 'Proposal'), col('numbers', 'Deal value', '45,000')] }, { id: '2', name: 'Paid', updated_at: '2027-01-02T00:00:00Z', column_values: [col('status', 'Stage', 'Won')] }, { id: '3', name: 'No', column_values: [col('status', 'Stage', 'Lost')] }] } }] } }));
-    expect((await tool('monday').load(http, { board: '12', token: 't' }, NOW)).map((x) => [x.kind, x.title, x.amount])).toEqual([['lead', 'Salon site', 45000], ['revenue', 'Paid', undefined]]);
-  });
   test('Notion: reads titles and skips partial pages', async () => {
     const { http } = reply(() => ({ results: [{ id: '1', url: 'u', last_edited_time: '2027-01-02T00:00:00Z', properties: { Name: { type: 'title', title: [{ plain_text: 'Plan ' }, { plain_text: 'A' }] } } }, { id: '2' }] }));
     expect((await tool('notion').load(http, { token: 't' }, NOW)).map((x) => x.title)).toEqual(['Plan A']);
   });
   test('a refused token is explained', () => expect(tool('notion').load(reply(() => ({}), 401).http, { token: 't' }, NOW)).rejects.toThrow(/did not accept/));
-  test('currencies are never mixed', () => {
-    const r = (amount: number, currency?: string) => ({ id: '', provider: 'shopify' as const, kind: 'revenue' as const, title: '', amount, currency });
-    expect(sumByCurrency([r(1, 'USD'), r(500), r(2, 'USD')])).toEqual([{ currency: 'KES', amount: 500, count: 1 }, { currency: 'USD', amount: 3, count: 2 }]);
-  });
 });

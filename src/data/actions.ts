@@ -8,7 +8,7 @@ import { addDays, dayKey, fromDayKey } from '../lib/time';
 import { health } from '../platform/health';
 import { notifyNow, syncReminders } from '../platform/notify';
 import { hasSms, readSms } from '../platform/sms';
-import { syncConnections } from './connections';
+import { retireTools, syncConnections } from './connections';
 import { all, saveAll, saveSettings, settings, useData } from './store';
 import type { Tx, WellnessDay } from './types';
 
@@ -77,7 +77,7 @@ export async function syncHealth() {
   await saveAll('wellness', fresh.map((f) => ({ ...wellnessOn(f.id), ...f })));
 }
 
-export const refreshReminders = () => syncReminders(planReminders(settings(), Math.max(0, ...all('post').map((p) => p.at)) || undefined, new Date()));
+export const refreshReminders = () => syncReminders(planReminders(settings(), Math.max(0, ...all('post').map((p) => p.at)) || undefined, new Date(), all('opportunity')));
 
 export async function rollover() {
   if (!settings().autoRollover) return;
@@ -94,6 +94,7 @@ export async function bringForward() {
 
 /** Everything that catches up when the planner opens or comes back to the front. */
 export async function catchUp() {
+  await retireTools().catch(() => {});
   const jobs = [rollover, syncSms, syncHealth, refreshReminders, syncConnections];
   // Independent of each other: a refused health permission must not stop the ledger.
   await Promise.allSettled(jobs.map((j) => j()));

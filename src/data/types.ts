@@ -81,7 +81,7 @@ export type VoiceNote = {
 export type Picnic = { id: string; title: string; memory: string; place: string; at: number; photoId?: string };
 export type Meeting = { id: string; club: string; note: string; at: number };
 export type Connection = { id: string; name: string; role: string; industry: string; note: string; at: number };
-export type Post = { id: string; topic: string; at: number; /** Set when it was published from the content tracker. */ contentId?: string };
+export type Post = { id: string; topic: string; at: number };
 export type Reading = {
   id: string;
   title: string;
@@ -103,7 +103,7 @@ export type WellnessDay = {
   calories?: number;
 };
 
-export const PILLAR_IDS = ['money', 'ceo', 'career', 'academics', 'social', 'wellness', 'content'] as const;
+export const PILLAR_IDS = ['money', 'ceo', 'career', 'academics', 'social', 'wellness', 'bsc', 'opps'] as const;
 export type Pillar = (typeof PILLAR_IDS)[number];
 
 /** Where a dated item is shown, besides the pillar pages it is filed under. */
@@ -136,14 +136,10 @@ export type Affirmation = { id: string; text: string; createdAt: number; hidden?
 
 export type Want = { id: string; kind: 'need' | 'want'; title: string; cost: number; coolUntil?: number; createdAt: number; boughtAt?: number; txId?: string };
 
-export const CONTENT_STAGES = ['drafted', 'scheduled', 'published'] as const;
-export type ContentStage = (typeof CONTENT_STAGES)[number];
-export type Content = { id: string; title: string; kind: 'linkedin' | 'commentary'; field: string; stage: ContentStage; /** Day key. */ date?: string; notes: string; createdAt: number };
-
 export const OPPORTUNITY_KINDS = ['job', 'internship', 'hackathon', 'scholarship', 'leadership'] as const;
 export const OPPORTUNITY_STAGES = ['saved', 'applied', 'interviewing', 'won'] as const;
 export type OpportunityStage = (typeof OPPORTUNITY_STAGES)[number];
-export type Opportunity = { id: string; title: string; org: string; kind: (typeof OPPORTUNITY_KINDS)[number]; stage: OpportunityStage; /** Day key. */ deadline?: string; link: string; notes: string; createdAt: number };
+export type Opportunity = { id: string; title: string; org: string; kind: (typeof OPPORTUNITY_KINDS)[number]; stage: OpportunityStage; /** Day key to apply by. */ deadline?: string; link: string; notes: string; createdAt: number };
 
 /** One a day; the id is the day key. */
 export type CheckIn = { id: string; question: string; answer: string; reply?: string; at: number };
@@ -151,9 +147,15 @@ export type CheckIn = { id: string; question: string; answer: string; reply?: st
 /** A copy of one Google Calendar event, kept in the encrypted database and refreshed on each sync. */
 export type GEvent = { id: string; title: string; start: number; end: number; allDay: boolean; /** Day keys, for all-day events. The end is exclusive. */ startDay?: string; endDay?: string };
 
-export type ProviderId = 'hubspot' | 'pipedrive' | 'monday' | 'shopify' | 'notion' | 'drive' | 'gmail';
-/** One thing worth seeing from a connected business tool. */
-export type CrmRecord = { id: string; provider: ProviderId; kind: 'lead' | 'followup' | 'revenue' | 'doc'; title: string; stage?: string; amount?: number; currency?: string; at?: number; url?: string };
+export type ProviderId = 'notion' | 'drive' | 'gmail';
+/** One thing worth seeing from a connected tool. */
+export type CrmRecord = { id: string; provider: ProviderId; kind: 'followup' | 'doc'; title: string; stage?: string; at?: number; url?: string };
+
+export type SlackChannel = { id: string; name: string };
+/** A copy of one Slack message, kept in the encrypted database for a month. */
+export type SlackMessage = { id: string; channel: string; channelName: string; author: string; text: string; at: number; url: string; replies?: number; /** Names the owner, or calls everyone. */ mention?: boolean; mine?: boolean };
+/** Work set in Google Classroom, and whether the owner has handed it in. */
+export type Classwork = { id: string; course: string; title: string; due?: number; url?: string; done: boolean; grade?: number; points?: number };
 
 export type Settings = {
   id: 'settings';
@@ -170,7 +172,6 @@ export type Settings = {
   stepTarget: number;
   vitamins: string[];
   hideMoney: boolean;
-  sound: boolean;
   haptics: boolean;
   lockAfterSec: number;
   onDeviceSpeech: boolean;
@@ -178,11 +179,17 @@ export type Settings = {
   /** Messages up to this moment have been read, so deleted entries are not imported again. */
   smsSyncedAt: number;
   healthSync: boolean;
-  reminders: { recap: boolean; connect: boolean; post: boolean; reading: boolean; vitamins: boolean };
+  reminders: { recap: boolean; connect: boolean; post: boolean; reading: boolean; vitamins: boolean; apply: boolean };
+  /** Hours of the day for the two nudges to apply. */
+  applyHours: { first: number; last: number };
   folders: { order: string[]; hidden: string[]; small: boolean };
   /** Google Calendar. The sign-in itself is in the phone's secure storage, never here. */
   calendar: { on: boolean; push: boolean; syncedAt: number; /** Events to delete there, because their item was deleted here. */ gone: string[] };
-  /** When each business tool was last read. Being listed means it is connected. */
+  /** Classroom has its own sign-in, since a school account is often not the everyday one. */
+  classroom: { on: boolean; syncedAt: number; problem?: string };
+  /** The token is in the phone's secure storage, never here. */
+  slack: { on: boolean; team: string; url: string; userId: string; channels: SlackChannel[]; names: Record<string, string>; syncedAt: number; seenAt: number; problem?: string };
+  /** When each other tool was last read. Being listed means it is connected. */
   tools: Partial<Record<ProviderId, { syncedAt: number; problem?: string }>>;
 };
 
@@ -202,7 +209,8 @@ export type Collections = {
   item: Item;
   affirmation: Affirmation;
   want: Want;
-  content: Content;
+  slack: SlackMessage;
+  classwork: Classwork;
   opportunity: Opportunity;
   checkin: CheckIn;
   gevent: GEvent;
@@ -212,7 +220,7 @@ export type Collections = {
 export type CollectionName = keyof Collections;
 export const COLLECTIONS: CollectionName[] = [
   'tx', 'rule', 'idea', 'entry', 'task', 'voice', 'picnic', 'meeting', 'connection', 'post', 'reading', 'wellness',
-  'item', 'affirmation', 'want', 'content', 'opportunity', 'checkin', 'gevent', 'crm', 'settings',
+  'item', 'affirmation', 'want', 'slack', 'classwork', 'opportunity', 'checkin', 'gevent', 'crm', 'settings',
 ];
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -230,15 +238,17 @@ export const DEFAULT_SETTINGS: Settings = {
   stepTarget: 8_000,
   vitamins: ['Multivitamin'],
   hideMoney: false,
-  sound: true,
   haptics: true,
   lockAfterSec: 30,
   onDeviceSpeech: true,
   smsImport: false,
   smsSyncedAt: 0,
   healthSync: false,
-  reminders: { recap: true, connect: true, post: true, reading: true, vitamins: true },
+  reminders: { recap: true, connect: true, post: true, reading: true, vitamins: true, apply: true },
+  applyHours: { first: 18, last: 21 },
   folders: { order: [], hidden: [], small: false },
   calendar: { on: false, push: false, syncedAt: 0, gone: [] },
+  classroom: { on: false, syncedAt: 0 },
+  slack: { on: false, team: '', url: '', userId: '', channels: [], names: {}, syncedAt: 0, seenAt: 0 },
   tools: {},
 };

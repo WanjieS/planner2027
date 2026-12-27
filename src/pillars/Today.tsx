@@ -13,6 +13,7 @@ import { DatePick } from '../ui/DatePick';
 import { dotOf, EntryRow, openEntryOf, tick } from '../ui/Entries';
 import { openEntry } from '../ui/entryStore';
 import { Card, Heading, IconButton, Meter, Press, Row, Struck, T, Tag, TextButton, Tick } from '../ui/kit';
+import { Split, useLayout } from '../ui/layout';
 import { folder, jumpTo, type PageProps, stepPeriod, toToday, zoomTo } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
 import { C, F, GUTTER } from '../ui/theme';
@@ -47,14 +48,16 @@ function Day({ period, now }: PageProps) {
   return (
     <View>
       <Progress entries={entries} empty="A clear page" />
+      <Split a={<>
       <Heading action="+ Add a block" onAction={() => openEntry({ type: 'block', date: period.key, ...nextHour(isToday ? now : null) })}>Daily schedule</Heading>
       {plan.length === 0 ? <T kind="small">Give your most important work a start and an end.</T> : <Schedule list={plan} now={isToday ? now.getHours() * 60 + now.getMinutes() : null} />}
-
+      </>} b={<>
       <Heading>{isToday ? 'To-do today' : 'To-do'}</Heading>
       {todo.map((e, i) => <EntryRow key={e.key} e={e} first={i === 0} />)}
       <AddLine label="+ Add a to-do" date={period.key} show={['todo', 'weekly', 'calendar']} />
       {rest.length > 0 && <><Heading>Due</Heading>{rest.map((e, i) => <EntryRow key={e.key} e={e} first={i === 0} />)}</>}
       {isToday && <LeftOver now={now} />}
+      </>} />
     </View>
   );
 }
@@ -150,6 +153,11 @@ function LeftOver({ now }: { now: Date }) {
 /* ---------- a week or two, day by day ---------- */
 
 const COLUMN = 168;
+/** A tablet on its side shows all seven days at once. */
+function useColumn() {
+  const { broad, page } = useLayout();
+  return broad ? Math.floor((page - GUTTER * 2 - 60) / 7) : COLUMN;
+}
 
 function Board({ period, now }: PageProps) {
   const entries = useAgenda(period.start, period.end, now);
@@ -157,10 +165,11 @@ function Board({ period, now }: PageProps) {
   const days = daysIn(period);
   const today = dayKey(now);
   const at = days.findIndex((d) => dayKey(d) === today);
+  const column = useColumn();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
-    if (at > 0) scroller.current?.scrollTo({ x: at * (COLUMN + 10) - 8, animated: false });
-  }, [at]);
+    if (at > 0) scroller.current?.scrollTo({ x: at * (column + 10) - 8, animated: false });
+  }, [at, column]);
   const last = days[days.length - 1]!;
   const ends = (d: Date) => `${weekdayName(d).slice(0, 3)} ${d.getDate()}`;
   return (
@@ -174,8 +183,8 @@ function Board({ period, now }: PageProps) {
         </Row>
         <TextButton title="Jump to date" onPress={() => setJump(true)} />
       </Row>
-      <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" snapToInterval={COLUMN + 10} decelerationRate="fast" style={{ marginHorizontal: -GUTTER, marginTop: 14 }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 10, alignItems: 'flex-start' }}>
-        {days.map((d) => <Column key={+d} d={d} today={dayKey(d) === today} list={entries.filter((e) => e.day === dayKey(d) && (e.on.includes('weekly') || e.on.includes('todo')))} />)}
+      <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" snapToInterval={column + 10} decelerationRate="fast" style={{ marginHorizontal: -GUTTER, marginTop: 14 }} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 10, alignItems: 'flex-start' }}>
+        {days.map((d) => <Column key={+d} d={d} width={column} today={dayKey(d) === today} list={entries.filter((e) => e.day === dayKey(d) && (e.on.includes('weekly') || e.on.includes('todo')))} />)}
       </ScrollView>
       <Rundown entries={entries} now={now} fortnight={period.tf === 'biweekly'} />
       <Sheet open={jump} title="Jump to date" onClose={() => setJump(false)}>
@@ -186,10 +195,10 @@ function Board({ period, now }: PageProps) {
   );
 }
 
-function Column({ d, today, list }: { d: Date; today: boolean; list: Entry[] }) {
+function Column({ d, width, today, list }: { d: Date; width: number; today: boolean; list: Entry[] }) {
   const { hidden } = useMoney();
   return (
-    <View style={{ width: COLUMN, minHeight: 220, borderWidth: 1, borderColor: today ? C.champagne : C.line, borderRadius: 16, backgroundColor: C.card, padding: 13, paddingBottom: 4 }}>
+    <View style={{ width, minHeight: 220, borderWidth: 1, borderColor: today ? C.champagne : C.line, borderRadius: 16, backgroundColor: C.card, padding: 13, paddingBottom: 4 }}>
       <Press onPress={() => zoomTo('daily', d)} label={`${weekdayName(d)} ${d.getDate()} ${monthName(d.getMonth())}. Open day`} hitSlop={0} style={{ paddingBottom: 9, borderBottomWidth: 1, borderColor: C.line }}>
         <T kind="micro">{today ? 'Today' : weekdayName(d)}</T>
         <T kind="title">{d.getDate()} {shortMonth(d.getMonth())}</T>
@@ -229,6 +238,7 @@ function Rundown({ entries, now, fortnight }: { entries: Entry[]; now: Date; for
 function Year({ period, now }: PageProps) {
   const y = period.start.getFullYear();
   const entries = useAgenda(period.start, period.end, now);
+  const { tablet } = useLayout();
   return (
     <View>
       <Progress entries={entries} empty="A year to fill" />
@@ -238,7 +248,7 @@ function Year({ period, now }: PageProps) {
           const g = progressOf(entries.filter((e) => fromDayKey(e.day).getMonth() === m));
           const current = +p.start <= +now && +p.end > +now;
           return (
-            <Press key={m} label={`${monthName(m)}, ${g.done} of ${g.total} done. Open month`} onPress={() => zoomTo('monthly', p.start)} style={{ width: '31.3%', minHeight: 96, borderRadius: 14, padding: 13, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: current ? C.champagne : C.line }}>
+            <Press key={m} label={`${monthName(m)}, ${g.done} of ${g.total} done. Open month`} onPress={() => zoomTo('monthly', p.start)} style={{ width: tablet ? '23.8%' : '31.3%', minHeight: 96, borderRadius: 14, padding: 13, justifyContent: 'space-between', backgroundColor: C.card, borderWidth: 1, borderColor: current ? C.champagne : C.line }}>
               <T kind="micro">{shortMonth(m)}</T>
               <View style={{ gap: 7 }}><T kind="title">{g.total ? `${g.done}/${g.total}` : '–'}</T><Meter label={monthName(m)} value={g.done} max={g.total} h={2} /></View>
             </Press>

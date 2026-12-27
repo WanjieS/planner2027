@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { shownTitle, useAgenda } from '../data/useAgenda';
 import type { Entry } from '../lib/agenda';
 import { addDays, dayKey, fromDayKey, monthName, weekdayName } from '../lib/time';
@@ -7,13 +7,14 @@ import { LETTERS, weeksOf } from './DatePick';
 import { dotOf, EntryRow } from './Entries';
 import { openEntry } from './entryStore';
 import { Heading, Press, Row, T } from './kit';
+import { Split, useLayout } from './layout';
 import { C } from './theme';
 import { useMoney } from './useMoney';
 
 /** A month of hairline cells. Dots on a phone, small tags where there is room, and the picked day below. */
 export function MonthGrid({ month, now, keep = () => true }: { month: Date; now: Date; keep?: (e: Entry) => boolean }) {
   const { hidden } = useMoney();
-  const wide = useWindowDimensions().width >= 600;
+  const { tablet: wide } = useLayout();
   const weeks = weeksOf(month);
   const entries = useAgenda(weeks[0]![0]!, addDays(weeks[weeks.length - 1]![6]!, 1), now).filter((e) => e.on.includes('calendar') && keep(e));
   const today = dayKey(now);
@@ -23,7 +24,7 @@ export function MonthGrid({ month, now, keep = () => true }: { month: Date; now:
   const list = entries.filter((e) => e.day === day);
   const d = fromDayKey(day);
   return (
-    <View>
+    <Split broadOnly weight={2.1} a={<>
       <Row gap={0} style={{ marginBottom: 6 }}>{LETTERS.map((l, i) => <T key={i} kind="micro" center style={{ flex: 1 }}>{l}</T>)}</Row>
       <View style={{ borderTopWidth: 1, borderLeftWidth: 1, borderColor: C.cell, backgroundColor: C.card }}>
         {weeks.map((w) => (
@@ -49,8 +50,9 @@ export function MonthGrid({ month, now, keep = () => true }: { month: Date; now:
           </View>
         ))}
       </View>
+    </>} b={<>
       <Heading action="+ Add" onAction={() => openEntry({ date: day, type: 'event' })}>{`${weekdayName(d)} ${d.getDate()} ${monthName(d.getMonth())}`}</Heading>
       {list.length === 0 ? <T kind="small">Nothing on this day.</T> : list.map((e, i) => <EntryRow key={e.key} e={e} first={i === 0} />)}
-    </View>
+    </>} />
   );
 }

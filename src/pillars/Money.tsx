@@ -13,6 +13,7 @@ import { celebrate } from '../ui/Celebrate';
 import { Planned } from '../ui/Entries';
 import type { IconName } from '../ui/Icon';
 import { Button, Card, Choice, DeleteButton, Empty, Field, fitSize, Heading, Hero, Item, Meter, Row, Rule, T, TextButton, Toggle } from '../ui/kit';
+import { Split } from '../ui/layout';
 import type { PageProps } from '../ui/nav';
 import { Sheet } from '../ui/Sheet';
 import { C } from '../ui/theme';
@@ -58,6 +59,7 @@ export function Money({ period, now }: PageProps) {
         <Row><Button icon="plus" title="Add savings" onPress={() => setSheet('savings')} style={{ flex: 1 }} /><Button tone="light" title="Edit goal" onPress={() => setSheet('goal')} /></Row>
       </Hero>
 
+      <Split a={<>
       <Planned pillar="money" period={period} now={now} />
       <Heading action="Paste M-Pesa" onAction={() => setSheet('paste')}>Transactions</Heading>
       <Row between style={{ marginBottom: 8 }}>
@@ -89,7 +91,7 @@ export function Money({ period, now }: PageProps) {
       ))}
       {here.length > list.length && <TextButton title={`Show all ${here.length}`} onPress={() => setShowAll(true)} />}
       <Button small tone="light" icon="plus" title="Add transaction" onPress={() => setSheet('new')} style={{ marginTop: 12 }} />
-
+      </>} b={<>
       <NeedsAndWants now={now} />
 
       <Heading action="Set limits" onAction={() => setSheet('goal')}>Spending limits</Heading>
@@ -101,6 +103,7 @@ export function Money({ period, now }: PageProps) {
           {l.over && <T kind="small" color={C.oxblood}>Over by {money.fmt(l.spent - l.limit)}</T>}
         </View>
       ))}
+      </>} />
 
       <PasteSheet open={sheet === 'paste'} onClose={() => setSheet(null)} />
       <GoalSheet open={sheet === 'goal'} onClose={() => setSheet(null)} />

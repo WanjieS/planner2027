@@ -10,10 +10,11 @@ import { Bars } from '../ui/Bars';
 import { celebrate } from '../ui/Celebrate';
 import { Planned } from '../ui/Entries';
 import { Button, Card, Check, Empty, Heading, Hero, Meter, Press, Row, Steps, T, TextButton } from '../ui/kit';
+import { Split } from '../ui/layout';
 import type { PageProps } from '../ui/nav';
 import { C } from '../ui/theme';
 
-export const Wellness = (p: PageProps) => <View>{p.period.tf === 'daily' ? <Day {...p} /> : <Span {...p} />}<Planned pillar="wellness" {...p} /></View>;
+export const Wellness = (p: PageProps) => <View>{p.period.tf === 'daily' ? <Day {...p} /> : <><Span {...p} /><Planned pillar="wellness" {...p} /></>}</View>;
 
 const thousands = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
@@ -45,6 +46,7 @@ function Day({ period, now }: PageProps) {
         </Row>
       </Hero>
 
+      <Split a={<>
       <Heading>Square meals</Heading>
       <Row gap={10}>
         {[0, 1, 2].map((i) => {
@@ -84,6 +86,7 @@ function Day({ period, now }: PageProps) {
         })}
       </View>
 
+      </>} b={<>
       <Heading>Junk food</Heading>
       <Card>
         <Row gap={12}>
@@ -95,6 +98,8 @@ function Day({ period, now }: PageProps) {
 
       <Heading>Steps</Heading>
       <StepCount day={w} />
+      <Planned pillar="wellness" period={period} now={now} />
+      </>} />
     </View>
   );
 }
@@ -154,12 +159,15 @@ function Span({ period, now }: PageProps) {
           <Card key={small} pad={12} style={{ flex: 1 }}><T kind="title">{big}</T><T kind="small">{small}</T></Card>
         ))}
       </View>
+      <Split a={<>
       <Heading>Water</Heading>
       <T kind="strong" style={{ marginBottom: 4 }}>{thousands(per((d) => d.waterMl))} ml a day</T>
       <Bars series={[{ name: 'Water', color: C.camel }]} rows={chart((d) => d.waterMl)} format={(x) => `${thousands(x)} ml`} target={{ value: s.waterTarget, label: `${by}Dashed line is ${thousands(s.waterTarget)} ml` }} />
+      </>} b={<>
       <Heading>Steps</Heading>
       <T kind="strong" style={{ marginBottom: 4 }}>{thousands(per((d) => d.steps ?? 0))} a day</T>
       <Bars series={[{ name: 'Steps', color: C.oxblood }]} rows={chart((d) => d.steps ?? 0)} format={(x) => `${thousands(x)} steps`} target={{ value: s.stepTarget, label: `${by}Dashed line is ${thousands(s.stepTarget)}` }} />
+      </>} />
     </View>
   );
 }

@@ -13,7 +13,9 @@ import { health } from '../platform/health';
 import { askToNotify } from '../platform/notify';
 import { secrets } from '../platform/secrets';
 import { askForSms, smsSupported } from '../platform/sms';
+import { hourName } from '../pillars/Opportunities';
 import { Button, Choice, Field, Row, Rule, T, TextButton, Toggle } from '../ui/kit';
+import { Split } from '../ui/layout';
 import { Sheet } from '../ui/Sheet';
 import { C } from '../ui/theme';
 import { Connections } from './Connections';
@@ -39,6 +41,9 @@ export function SettingsPage() {
   );
 }
 
+const FIRST = ['9', '12', '15', '18'];
+const LAST = ['20', '21', '22'];
+const hours = (list: string[]) => Object.fromEntries(list.map((h) => [h, hourName(Number(h))]));
 const LOCKS = ['0', '30', '120', '600'] as const;
 
 function Home({ go }: { go: (p: Page) => void }) {
@@ -54,6 +59,10 @@ function Home({ go }: { go: (p: Page) => void }) {
   const remind = (k: keyof S['reminders']) => async (v: boolean) => {
     if (v && !(await keepOpen(askToNotify))) return setProblem('Notifications are off for BLOOM. Turn them on in your phone settings.');
     await saveSettings({ reminders: { ...s.reminders, [k]: v } });
+    await refreshReminders();
+  };
+  const nudge = async (p: Partial<S['applyHours']>) => {
+    await saveSettings({ applyHours: { ...s.applyHours, ...p } });
     await refreshReminders();
   };
   const sms = async (v: boolean) => {
@@ -82,10 +91,11 @@ function Home({ go }: { go: (p: Page) => void }) {
   return (
     <>
       {problem && <T kind="strong" accessibilityLiveRegion="polite">{problem}</T>}
+      <Split gap={44} inner={18} a={<>
       <Saved label="Your name" value={s.name} onSave={(name) => set({ name })} />
       <Head>Lock and privacy</Head>
       {bioReady && <Toggle title="Face ID or fingerprint" note="Your PIN always works too." value={bio} onChange={(v) => void face(v)} />}
-      <Toggle title="Privacy masking" note="Covers amounts, client names and synced event titles." value={s.hideMoney} onChange={(hideMoney) => set({ hideMoney })} />
+      <Toggle title="Privacy masking" note="Covers amounts, Slack messages, follow-ups and synced event titles." value={s.hideMoney} onChange={(hideMoney) => set({ hideMoney })} />
       <T kind="strong">Lock after leaving</T>
       <Choice options={LOCKS} labels={{ '0': 'At once', '30': '30 seconds', '120': '2 minutes', '600': '10 minutes' }} value={(LOCKS.find((x) => x === String(s.lockAfterSec)) ?? '30')} onChange={(v) => set({ lockAfterSec: Number(v) })} />
       <Row wrap gap={20}><TextButton title="Change PIN" onPress={() => go('pin')} /><TextButton title="Lock now" onPress={() => void lock()} /></Row>
@@ -96,17 +106,16 @@ function Home({ go }: { go: (p: Page) => void }) {
       <Toggle title="Fortnightly post" note="14 days after your last one, at 10:00 AM" value={s.reminders.post} onChange={(v) => void remind('post')(v)} />
       <Toggle title="Tech horizon reading" note="Saturdays at 4:00 PM" value={s.reminders.reading} onChange={(v) => void remind('reading')(v)} />
       <Toggle title="Vitamins" note="Every day at 8:00 AM" value={s.reminders.vitamins} onChange={(v) => void remind('vitamins')(v)} />
+      <Toggle title="Apply before the day ends" note="Twice on the day you chose for an opportunity, until you mark it applied" value={s.reminders.apply} onChange={(v) => void remind('apply')(v)} />
+      {s.reminders.apply && (
+        <Row wrap gap={18} style={{ alignItems: 'flex-start' }}>
+          <View style={{ gap: 8 }}><T kind="micro">First nudge</T><Choice options={FIRST} labels={hours(FIRST)} value={String(s.applyHours.first)} onChange={(v) => void nudge({ first: Number(v) })} /></View>
+          <View style={{ gap: 8 }}><T kind="micro">Last call</T><Choice options={LAST} labels={hours(LAST)} value={String(s.applyHours.last)} onChange={(v) => void nudge({ last: Number(v) })} /></View>
+        </Row>
+      )}
       {Platform.OS === 'android' && <T kind="small">For reminders on the exact minute, allow "Alarms and reminders" for BLOOM in your phone settings. Otherwise Android may run a few minutes late.</T>}
       {Platform.OS !== 'web' && <Row><TextButton title="Open phone settings" onPress={() => void Linking.openSettings()} /></Row>}
 
-      <Head>Connections</Head>
-      <Connections />
-
-      <Head>On this phone</Head>
-      {smsSupported ? <Toggle title="Read M-Pesa messages" note="Only messages from MPESA, and only on this phone." value={s.smsImport} onChange={(v) => void sms(v)} /> : <T kind="small">{Platform.OS === 'ios' ? 'iPhones do not let apps read messages. Paste them on the Money page, or make a Shortcut that sends each MPESA message to bloom://mpesa?text= and BLOOM will offer to add it.' : 'Reading M-Pesa messages works in the Android app.'}</T>}
-      {Platform.OS !== 'web' && <Toggle title={`Steps from ${health.source}`} value={s.healthSync} onChange={(v) => void steps(v)} />}
-      <Toggle title="Transcribe on this phone only" note="Off lets your phone maker's speech service hear recordings when the phone cannot do it alone." value={s.onDeviceSpeech} onChange={(onDeviceSpeech) => set({ onDeviceSpeech })} />
-      <ClaudeKey />
 
       <Head>My targets</Head>
       <Saved label="Water a day, in ml" value={String(s.waterTarget)} number min={250} max={10000} onSave={(v) => set({ waterTarget: +v })} />
@@ -115,15 +124,23 @@ function Home({ go }: { go: (p: Page) => void }) {
       <Saved label="Picnics a semester" value={String(s.picnicTarget)} number min={1} max={50} onSave={(v) => set({ picnicTarget: +v })} />
       <Saved label="Clubs, separated by commas" value={s.clubs.join(', ')} onSave={(v) => set({ clubs: list(v) })} />
       <Saved label="Vitamins and supplements, separated by commas" value={s.vitamins.join(', ')} onSave={(v) => set({ vitamins: list(v) })} />
+      </>} b={<>
+      <Head>Connections</Head>
+      <Connections />
 
-      <Head>Sound and touch</Head>
-      <Toggle title="Sounds" value={s.sound} onChange={(sound) => set({ sound })} />
-      {Platform.OS !== 'web' && <Toggle title="Vibration" value={s.haptics} onChange={(haptics) => set({ haptics })} />}
+      <Head>On this device</Head>
+      {smsSupported ? <Toggle title="Read M-Pesa messages" note="Only messages from MPESA, and only on this phone." value={s.smsImport} onChange={(v) => void sms(v)} /> : <T kind="small">{Platform.OS === 'ios' ? 'iPhones do not let apps read messages. Paste them on the Money page, or make a Shortcut that sends each MPESA message to bloom://mpesa?text= and BLOOM will offer to add it.' : 'Reading M-Pesa messages works in the Android app.'}</T>}
+      {Platform.OS !== 'web' && <Toggle title={`Steps from ${health.source}`} value={s.healthSync} onChange={(v) => void steps(v)} />}
+      <Toggle title="Transcribe on this phone only" note="Off lets your phone maker's speech service hear recordings when the phone cannot do it alone." value={s.onDeviceSpeech} onChange={(onDeviceSpeech) => set({ onDeviceSpeech })} />
+      <ClaudeKey />
+
+      {Platform.OS !== 'web' && <><Head>Touch</Head><Toggle title="Vibration" note="A small touch when you press or finish something. The planner has no sounds." value={s.haptics} onChange={(haptics) => set({ haptics })} /></>}
 
       <Head>Your data</Head>
       <T kind="small">Everything stays encrypted on this phone. A backup is one file locked with a passphrase you choose. Sign-ins to connected services are never in it.</T>
       {canBackUp ? <Row wrap gap={20}><TextButton title="Back up" onPress={() => go('backup')} /><TextButton title="Restore a backup" onPress={() => go('restore')} /></Row> : <T kind="small">Backups work in the phone app.</T>}
       <Row><TextButton title="Erase everything" color={C.oxblood} onPress={() => go('erase')} /></Row>
+      </>} />
     </>
   );
 }

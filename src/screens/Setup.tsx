@@ -66,7 +66,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
     }
     const allowed = remind && (await keepOpen(askToNotify));
     const { reminders } = DEFAULT_SETTINGS;
-    await saveSettings({ name: name.trim(), savingsTarget: target, reminders: allowed ? reminders : { recap: false, connect: false, post: false, reading: false, vitamins: false } });
+    await saveSettings({ name: name.trim(), savingsTarget: target, reminders: allowed ? reminders : { recap: false, connect: false, post: false, reading: false, vitamins: false, apply: false } });
     if (allowed) await refreshReminders();
     onDone();
   };
@@ -75,7 +75,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
       <Field label="Your name" value={name} onChangeText={setName} maxLength={30} autoComplete="given-name" />
       <Field label="Savings goal for 2027, in KES" value={goal} onChangeText={setGoal} keyboardType="numbers-and-punctuation" />
       {canBio && <Toggle title="Open with Face ID or fingerprint" note="Your PIN always works too." value={bio} onChange={setBio} />}
-      {Platform.OS !== 'web' && <Toggle title="Send me reminders" note="8:00 PM learning recap, LinkedIn and vitamins. Each one can be changed later." value={remind} onChange={setRemind} />}
+      {Platform.OS !== 'web' && <Toggle title="Send me reminders" note="8:00 PM learning recap, LinkedIn, vitamins and applications to send. Each one can be changed later." value={remind} onChange={setRemind} />}
       {problem && <T kind="strong">{problem}</T>}
       <Button title="Done" disabled={!target} onPress={() => void finish()} />
     </>
