@@ -55,7 +55,7 @@ function Outreach({ period, now }: PageProps) {
           <Sticker name="letter" size={78} tilt={8} />
         </Row>
         {daily && <View style={{ marginTop: 10 }}><Meter label="Connection requests" value={people.length} max={s.connectTarget} color={C.rouge} /></View>}
-        {daily && <Row style={{ marginTop: 14 }} between><Ribbon small color={C.cream} title="Write a note" onPress={() => setWriting(true)} style={{ flex: 1 }} /><Ribbon small color={C.butter} title="Sent one" onPress={quick} style={{ flex: 1 }} /></Row>}
+        {daily && <Row style={{ marginTop: 14 }} between><Ribbon small color={C.cream} title="New note" onPress={() => setWriting(true)} style={{ flex: 1 }} /><Ribbon small color={C.butter} title="Sent one" onPress={quick} style={{ flex: 1 }} /></Row>}
       </Cut>
       {!daily && people.length > 0 && <View style={{ marginTop: 14 }}><Bars series={[{ name: 'Sent', color: C.moneyOut }]} format={(n) => `${n} sent`} rows={bucketsOf(period).map((b) => ({ label: b.label, long: b.long, values: [people.filter((c) => c.at >= +b.start && c.at < +b.end).length] }))} /></View>}
       {people.filter((c) => c.name).slice(0, 6).map((c) => (
