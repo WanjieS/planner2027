@@ -44,11 +44,11 @@ export const fitSize = (text: string, size: number, fits: number) => {
 
 /** A page's name, half in tall serif capitals and half in red script. It shrinks to the room it has. */
 export function Masthead({ lead, script, size = 40, room, center, color = C.ink, ink = C.red }: { lead: string; script?: string; size?: number; /** Points across. */ room: number; center?: boolean; color?: string; ink?: string }) {
-  const wide = lead.length * 0.56 + (script ? 0.75 + script.length * 0.58 : 0);
+  const wide = lead.length * 0.56 + (script ? 0.85 + script.length * 0.58 : 0);
   const s = Math.min(size, room / wide);
   return (
     <Text accessibilityRole="header" accessibilityLabel={script ? `${lead} ${script}` : lead} numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: F.serif, fontSize: s, lineHeight: s * 1.32, letterSpacing: s * -0.025, color, textAlign: center ? 'center' : 'left' }}>
-      {lead.toUpperCase()}{script ? <>/<Text style={{ fontFamily: F.script, fontSize: s * 1.12, letterSpacing: 0, color: ink }}>{script}{'\u00a0'}</Text></> : null}
+      {lead.toUpperCase()}{script ? <>, <Text style={{ fontFamily: F.script, fontSize: s * 1.12, letterSpacing: 0, color: ink }}>{script}{'\u00a0'}</Text></> : null}
     </Text>
   );
 }
